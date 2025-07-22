@@ -11,11 +11,11 @@ import Logo from '../assets/logo.svg'
 export const iconConfig = {
     logo: Logo,
     navIcons: {
-        dashboard: <LayoutDashboard/>,
-        projects: <FolderGit2/>,
-        activityLog: <ScrollText/>,
-        documents: <FileText/>,
-        announcements: <Megaphone/>,
-        company: <Building2/>,
+        dashboard: <LayoutDashboard size={18}/>,
+        projects: <FolderGit2 size={18}/>,
+        activityLog: <ScrollText size={18}/>,
+        documents: <FileText size={18}/>,
+        announcements: <Megaphone size={18}/>,
+        company: <Building2 size={18}/>,
     }
 }
