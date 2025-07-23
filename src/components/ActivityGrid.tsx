@@ -23,13 +23,13 @@ const ActivityGrid = ({ year = new Date().getFullYear(), activityData = [] }: Ac
       case 0:
         return 'bg-background3'
       case 1:
-        return 'bg-green-200'
+        return 'bg-primary opacity-20'
       case 2:
-        return 'bg-green-400'
+        return 'bg-primary opacity-50'
       case 3:
-        return 'bg-green-600'
+        return 'bg-primary opacity-80'
       case 4:
-        return 'bg-green-800'
+        return 'bg-primary opacity-100'
       default:
         return 'bg-background3'
     }
@@ -84,7 +84,7 @@ const ActivityGrid = ({ year = new Date().getFullYear(), activityData = [] }: Ac
 
   return (
     <div className="w-full h-auto bg-background2 rounded-[16px] border border-stroke text-white p-4 gap-4 flex flex-col justify-start items-start">
-        <p className="text-white text-[20px] font-semibold">Activities</p>
+        <p className="text-white text-[18px] font-semibold">Activities</p>
         <div className="w-full h-auto flex flex-row justify-start items-start" style={{ gap: gridConfig.gap }}>
             <div className="w-auto h-full flex flex-col justify-start items-start" style={{ gap: '4px' }}>
             <p className="text-gray2 text-[10px] font-normal">Sun</p>
