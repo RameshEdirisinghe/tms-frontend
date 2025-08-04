@@ -12,7 +12,7 @@ const UserLayout = () => {
         </div>
         <div className='w-3/4 h-full flex flex-col justify-center items-start gap-4'>
             <Navigation/>
-            <div className='w-full grow flex justify-center items-center'>
+            <div className='w-full grow flex justify-center items-center overflow-y-auto'>
                 <Outlet/>
             </div>
         </div>
