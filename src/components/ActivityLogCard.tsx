@@ -3,7 +3,7 @@ import {Chip, Avatar, AvatarGroup} from "@heroui/react"
 const ActivityLogCard = () => {
   return (
     <div className="w-full h-auto flex flex-row justify-between items-center gap-4">
-        <div className='w-2/3 h-auto border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4'>
+        <div className='w-2/3 h-auto bg-background3 border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4'>
             <div className='w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4'>
                 <div className="w-auto h-full flex flex-col justify-start items-start gap-0">
                     <p className="text-white text-[16px] font-normal">May 07, 2025</p>
@@ -22,7 +22,7 @@ const ActivityLogCard = () => {
                 </div>
             </div>
         </div>
-        <div className="w-1/3 h-full border-1 border-stroke rounded-[16px] p-4">
+        <div className="w-1/3 h-full bg-background3 border-1 border-stroke rounded-[16px] p-4">
             <div className='w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4'>
                 <div className="w-auto h-full flex flex-col justify-start items-start gap-0">
                     <p className="text-white text-[16px] font-normal">Performance</p>
