@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import Navigation from '../components/common/Navigation'
-import ProfileCard from '../components/ProfileCard'
-import ChatBox from '../components/ChatBox'
+import ProfileCard from '../components/common/ProfileCard'
+import ChatBox from '../components/common/ChatBox'
 
 const UserLayout = () => {
   return (
@@ -12,7 +12,7 @@ const UserLayout = () => {
         </div>
         <div className='w-3/4 h-full flex flex-col justify-center items-start gap-4'>
             <Navigation/>
-            <div className='w-full grow flex justify-center items-center bg-background2 rounded-[16px] border-1 border-stroke !text-white'>
+            <div className='w-full grow flex justify-center items-center overflow-y-auto'>
                 <Outlet/>
             </div>
         </div>
