@@ -13,14 +13,14 @@ const DocumentCard = ({type}) => {
                 type === 'download' ? (
                     <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
                         <Chip color="default" variant="flat" className="dark bg-background2 rounded-[8px]">Download File</Chip>
-                        <Button isIconOnly aria-label="Like" className="dark bg-background2">
+                        <Button isIconOnly aria-label="Like" className="dark bg-background2 hover:bg-background1">
                             <Download size={16} className="text-green-500"/>
                         </Button>
                     </div>
                 ) : (
                     <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
                         <Chip color="default" variant="flat" className="dark bg-background2 rounded-[8px]">Upload File</Chip>
-                        <Button isIconOnly aria-label="Like" className="dark bg-background2">
+                        <Button isIconOnly aria-label="Like" className="dark bg-background2 hover:bg-background1">
                             <Upload size={16} className="text-yellow-500"/>
                         </Button>
                     </div>
