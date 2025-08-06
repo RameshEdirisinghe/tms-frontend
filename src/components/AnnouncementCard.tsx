@@ -15,7 +15,9 @@ const AnnouncementCard = () => {
                 <p className="text-gray2 text-[14px] font-normal">On - Jun 27, 2025</p>
                 <p className="text-gray2 text-[14px] font-normal">To - All Members</p>
             </div>
-            <Button size="sm" className="dark !border-1 !border-stroke rounded-[8px] bg-background3 hover:bg-background1">Mark as Read</Button>
+            <Button size="sm" className="dark !border-1 !border-stroke rounded-[8px] bg-background3 hover:bg-background1">
+                Mark as Read
+            </Button>
         </div>
     </div>
   )

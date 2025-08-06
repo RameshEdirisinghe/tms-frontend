@@ -13,6 +13,7 @@ import {
 } from "@heroui/react"
 import  { Eye, CalendarDays } from "lucide-react"
 import {parseZonedDateTime} from "@internationalized/date"
+import LeaveRecordCard from "./LeaveRecordCard"
 
 const RequestLeaveCard = () => {
 
@@ -42,6 +43,7 @@ const RequestLeaveCard = () => {
                     </Button>
                 </div>
             </div>
+
             {/* Request leave model */}
             <Modal 
                 isOpen={isRequestModalOpen} 
@@ -108,11 +110,12 @@ const RequestLeaveCard = () => {
 
             {/* View model */}
             <Modal 
-                size="2xl"
+                size="xl"
+                scrollBehavior={"inside"}
                 isOpen={isViewModalOpen} 
                 backdrop={'opaque'} 
                 onOpenChange={onOpenChangeViewModal} 
-                className="dark"
+                className="dark overflow-hidden"
                 classNames={{
                     body: 'bg-background2'
                 }}
@@ -120,17 +123,18 @@ const RequestLeaveCard = () => {
                 <ModalContent>
                 {(onClose) => (
                     <>
-                    <ModalHeader className="flex flex-col gap-1 text-white bg-background3">My Leave Records</ModalHeader>
+                    <ModalHeader className="flex flex-col text-white bg-background3 1gap-1">
+                        <p className="text-white text-[18px] font-semibold">Leave Records</p>
+                        <p className="text-gray2 text-[14px] font-normal">2 full days, 2 half days remaining for this month</p>
+                    </ModalHeader>
                     <ModalBody className="bg-background3">
-
+                        <LeaveRecordCard/>
+                        <LeaveRecordCard/>
+                        <LeaveRecordCard/>
+                        <LeaveRecordCard/>
                     </ModalBody>
                     <ModalFooter className="bg-background3">
-                        <Button color="danger" variant="light" onPress={onClose}>
-                            Close
-                        </Button>
-                        {/* <Button color="primary" onPress={onClose}>
-                            Request
-                        </Button> */}
+
                     </ModalFooter>
                     </>
                 )}
