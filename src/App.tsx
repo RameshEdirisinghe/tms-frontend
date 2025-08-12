@@ -1,5 +1,8 @@
-import { Route, createBrowserRouter, createRoutesFromElements, RouterProvider } from "react-router-dom"
+import {Route, createBrowserRouter, createRoutesFromElements, RouterProvider} from "react-router-dom"
 import ProtectedRoute from "./layouts/Protected"
+
+// login page
+import Login from "./pages/login/Login"
 
 // error pages
 import Page404 from "./pages/errors/Page404"
@@ -14,26 +17,30 @@ import Announcements from "./pages/user/Announcements"
 import Company from "./pages/user/Company"
 
 function App() {
-  const router = createBrowserRouter(
-    createRoutesFromElements(
-      <>
-        <Route path="/user" element={<ProtectedRoute roles={['user']}> <UserLayout/> </ProtectedRoute>}>
-          <Route index element={<Dashboard/>} />
-          <Route path="projects" element={<Projects/>}/>
-          <Route path="activity-log" element={<ActivityLog/>}/>
-          <Route path="documents" element={<Documents/>}/>
-          <Route path="announcements" element={<Announcements/>}/>
-          <Route path="company" element={<Company/>}/>
-        </Route>
+    const router = createBrowserRouter(
+        createRoutesFromElements(
+            <>
+                {/* Public routes */}
+                <Route path="/login" element={<Login/>}/>
 
-        <Route path="*" element={<Page404/>}/>
-      </>
+                {/* Protected user routes */}
+                <Route path="/user" element={<ProtectedRoute roles={['user']}> <UserLayout/> </ProtectedRoute>}>
+                    <Route index element={<Dashboard/>}/>
+                    <Route path="projects" element={<Projects/>}/>
+                    <Route path="activity-log" element={<ActivityLog/>}/>
+                    <Route path="documents" element={<Documents/>}/>
+                    <Route path="announcements" element={<Announcements/>}/>
+                    <Route path="company" element={<Company/>}/>
+                </Route>
+
+                <Route path="*" element={<Page404/>}/>
+            </>
+        )
     )
-  )
 
-  return (
-    <RouterProvider router={router}/>
-  )
+    return (
+        <RouterProvider router={router}/>
+    )
 }
 
 export default App
