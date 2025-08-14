@@ -1,11 +1,13 @@
-import { Route, createBrowserRouter, createRoutesFromElements, RouterProvider } from "react-router-dom"
+
+import { Route, createBrowserRouter, createRoutesFromElements, RouterProvider, Navigate  } from "react-router-dom"
 import ProtectedRoute from "./layouts/Protected"
 
 // login page
-import Login from "./pages/login/Login"
+import Login from "./pages/login/Login";
+import ForgotPassword from "./pages/login/ForgotPassword";
 
 // error pages
-import Page404 from "./pages/errors/Page404"
+import Page404 from "./pages/errors/Page404";
 
 // user tabs
 import UserLayout from "./layouts/UserLayout"
@@ -31,8 +33,13 @@ function App() {
     const router = createBrowserRouter(
         createRoutesFromElements(
             <>
-                {/* Public routes */}
-                <Route path="/login" element={<Login/>}/>
+                <Route path="/" element={<Navigate to="/auth/login" replace />} />
+
+                {/* Public auth routes */}
+                <Route path="/auth" element={<AuthLayout />}>
+                    <Route path="login" element={<Login />} />
+                    <Route path="forgot-password" element={<ForgotPassword />} />
+                </Route>
 
                 {/* Protected user routes */}
                 <Route path="/user" element={<ProtectedRoute roles={['user']}> <UserLayout/> </ProtectedRoute>}>
@@ -59,11 +66,9 @@ function App() {
                 <Route path="*" element={<Page404/>}/>
             </>
         )
-    )
+    );
 
-    return (
-        <RouterProvider router={router}/>
-    )
+    return <RouterProvider router={router} />;
 }
 
-export default App
+export default App;
