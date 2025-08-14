@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import ActivityGrid from '../../components/ActivityGrid'
+import KanbanBoard from '../../components/KanbanBoard'
 
 const Dashboard = () => {
   const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible')
@@ -23,9 +24,11 @@ const Dashboard = () => {
   activityData[100] = 2
 
   return (
-    <div className="w-full h-full flex flex-col justify-start items-center gap-4">
+    <div className="w-full h-full flex flex-col justify-start items-center gap-2">
       <ActivityGrid activityData={activityData} />
-      <h1 className="text-white">Tab is {isTabActive ? 'Active' : 'Inactive'}</h1>
+      {/* <h5 className="text-white">Tab is {isTabActive ? 'Active' : 'Inactive'}</h5> */}
+      <div className="text-white  font-bold mb-1"></div>
+       <KanbanBoard />
     </div>
   )
 }
