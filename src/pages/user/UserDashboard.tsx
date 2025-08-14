@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import ActivityGrid from '../../components/ActivityGrid'
 
-const Dashboard = () => {
+const UserDashboard = () => {
   const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible')
 
   useEffect(() => {
@@ -30,4 +30,4 @@ const Dashboard = () => {
   )
 }
 
-export default Dashboard
+export default UserDashboard

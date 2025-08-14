@@ -3,7 +3,7 @@ import { appConfig } from '../../config/appConfig'
 import { menuData } from '../../config/menuData'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-const Navigation = () => {
+const UserNavigation = () => {
 
     const { pathname } = useLocation()
     const navigate = useNavigate()
@@ -52,4 +52,4 @@ const Navigation = () => {
     )
 }
 
-export default Navigation
+export default UserNavigation
