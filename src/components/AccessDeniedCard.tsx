@@ -12,10 +12,10 @@ export const AccessDeniedCard = () => {
 
             <div className="w-full border-b border-stroke opacity-40"></div>
 
-            <div className="flex flex-col items-center gap-4 mt-6 text-center">
+            <div className="flex flex-col items-center gap-4 mt-4 mb-3 text-center">
                 <AlertCircle size={48} className="text-red-500"/>
                 <h2 className="text-2xl font-bold">Access Restricted</h2>
-                <p className="text-gray2">This system can only be accessed from a desktop or laptop device.</p>
+                <p className="text-gray2 mt-2">This system can only be accessed from a desktop or laptop device.</p>
             </div>
         </div>
     );
