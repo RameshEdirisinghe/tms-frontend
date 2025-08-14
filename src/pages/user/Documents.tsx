@@ -1,5 +1,4 @@
 import DocumentCard from '../../components/DocumentCard'
-import ProjectCard from '../../components/ProjectCard'
 
 const Documents = () => {
   return (
