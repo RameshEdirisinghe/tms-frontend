@@ -1,4 +1,4 @@
-import {Chip, Avatar, AvatarGroup} from "@heroui/react"
+import {Chip} from "@heroui/react"
 
 const ActivityLogCard = () => {
   return (
