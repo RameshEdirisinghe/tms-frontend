@@ -1,9 +1,15 @@
-import React from 'react'
+import { Button } from '@heroui/react'
 
 const AdminDocuments = () => {
   return (
-    <div className='w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex justify-center items-center text-white'>
-      Documents
+    <div className='w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-start items-center text-white p-6'>
+      <div className='w-full h-auto flex flex-row justify-between items-center'>
+        <div className='w-full h-auto flex flex-col justify-center items-start'>
+          <p className="text-white text-[18px] font-semibold">Documents</p>
+          <p className="text-gray2 text-[14px] font-normal">Manage all documents here</p>
+        </div>
+        <Button color='primary' > Create </Button>
+      </div>
     </div>
   )
 }

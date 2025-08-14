@@ -6,7 +6,9 @@ import {
     Megaphone,
     Building2,
     MessageSquareMore,
-    UsersRound
+    UsersRound,
+
+    Plus
 } from 'lucide-react'
 import Logo from '../assets/logo.svg'
 
@@ -21,5 +23,9 @@ export const iconConfig = {
         company: <Building2 size={18}/>,
         chat: <MessageSquareMore size={18}/>,
         employees: <UsersRound size={18}/>,
+    },
+
+    utils: {
+        add: <Plus size={24}/>,
     }
 }
