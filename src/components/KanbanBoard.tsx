@@ -248,7 +248,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
           <Select
             classNames={{
               trigger:
-                'min-h-12 py-1 text-sm bg-[#212121] text-white border-gray-600',
+                'min-h-12 py-1 text-sm bg-[#111111] text-white border-gray-600',
               value:
                 'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide'
             }}
@@ -259,24 +259,24 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
               const visibleItems = items.slice(0, 1)
               const remainingItemsCount = items.length - visibleItems.length
               return (
-                <div className='flex items-center justify-center w-full gap-2'>
-                  {visibleItems.map(item => {
-                    const user = item.data
-                    return (
-                      <div key={user.id} className='flex items-center gap-2'>
-                        <Avatar radius='full' size='sm' src={user.avatar} />
-                        <span className='text-sm truncate text-white'>
-                          {user.fullName}
-                        </span>
-                      </div>
-                    )
-                  })}
-                  {remainingItemsCount > 0 && (
-                    <span className='text-sm text-gray-400'>
-                      +{remainingItemsCount} more
+                <div className='flex items-center justify-center w-full gap-2 bg-black'>
+              {visibleItems.map(item => {
+                const user = item.data
+                return (
+                  <div key={user.id} className='flex items-center gap-2'>
+                    <Avatar radius='full' size='sm' src={user.avatar} />
+                    <span className='text-sm truncate text-white'>
+                      {user.fullName}
                     </span>
-                  )}
-                </div>
+                  </div>
+                )
+              })}
+              {remainingItemsCount > 0 && (
+                <span className='text-sm text-gray-400'>
+                  +{remainingItemsCount} more
+                </span>
+              )}
+            </div>
               )
             }}
             selectionMode='multiple'
