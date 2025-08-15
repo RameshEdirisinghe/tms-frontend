@@ -28,6 +28,7 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements"
 import AdminCompany from "./pages/admin/AdminCompany"
 import AdminChats from "./pages/admin/AdminChats"
 import Employees from "./pages/admin/Employees"
+import AuthLayout from "./layouts/AuthLayout.tsx";
 
 function App() {
     const router = createBrowserRouter(
