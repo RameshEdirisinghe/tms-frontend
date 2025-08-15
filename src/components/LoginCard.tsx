@@ -65,7 +65,6 @@ export const LoginCard = () => {
                             type="button"
                             onClick={() => {
                                 navigate("/auth/forgot-password", { state: { prefillEmail: email } });
-                                console.log(email); // Logs in LoginCard before navigation
                             }}
                             className="text-sm text-primary hover:underline"
                         >

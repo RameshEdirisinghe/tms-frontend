@@ -12,13 +12,11 @@ export const ForgotPasswordCard = () => {
     useEffect(() => {
         if (location.state?.prefillEmail) {
             setEmail(location.state.prefillEmail);
-            console.log("Prefilled email from LoginCard:", location.state.prefillEmail);
         }
     }, [location.state]);
 
     const handleSubmit = (e: { preventDefault: () => void; }) => {
         e.preventDefault();
-        console.log("Reset link sent to:", email);
         navigate("/auth/forgot-password-confirmation");
     };
 
@@ -52,6 +50,7 @@ export const ForgotPasswordCard = () => {
 
                 <button
                     type="submit"
+                    onClick={() => navigate("/auth/verify-otp")}
                     className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200"
                 >
                     Send Reset OTP
