@@ -16,6 +16,9 @@ export const LoginCard = () => {
             <div className="flex flex-col items-center">
                 <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2"/>
                 <h1 className="text-3xl font-bold tracking-wide">Residue TMS Login</h1>
+                <p className="text-gray2 text-sm text-center mt-2">
+                    Enter your email and password to access your account.
+                </p>
             </div>
 
             <div className="w-full border-b border-stroke opacity-40"></div>
