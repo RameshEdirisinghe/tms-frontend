@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ActivityGrid from '../../components/ActivityGrid'
 import KanbanBoard from '../../components/KanbanBoard'
 
+
 const Dashboard = () => {
   const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible')
 

@@ -248,9 +248,12 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
           <Select
             classNames={{
               trigger:
-                'min-h-12 py-1 text-sm bg-[#111111] text-white border-gray-600',
+                'min-h-12 py-1 text-sm bg-[#212121] text-white border-gray-600',
               value:
-                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide'
+                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
+              listbox: 'bg-[#212121] text-white',
+              popoverContent: 'bg-[#212121] border-gray-600',
+              item: 'text-white bg-[#212121] data-[hover=true]:bg-[#212121] data-[selected=true]:bg-gray-600'
             }}
             items={members}
             label='Assigned to'
@@ -259,24 +262,24 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
               const visibleItems = items.slice(0, 1)
               const remainingItemsCount = items.length - visibleItems.length
               return (
-                <div className='flex items-center justify-center w-full gap-2 bg-black'>
-              {visibleItems.map(item => {
-                const user = item.data
-                return (
-                  <div key={user.id} className='flex items-center gap-2'>
-                    <Avatar radius='full' size='sm' src={user.avatar} />
-                    <span className='text-sm truncate text-white'>
-                      {user.fullName}
+                <div className='flex items-center justify-center w-full gap-2 bg-[#212121]'>
+                  {visibleItems.map(item => {
+                    const user = item.data
+                    return (
+                      <div key={user.id} className='flex items-center gap-2'>
+                        <Avatar radius='full' size='sm' src={user.avatar} />
+                        <span className='text-sm truncate text-white'>
+                          {user.fullName}
+                        </span>
+                      </div>
+                    )
+                  })}
+                  {remainingItemsCount > 0 && (
+                    <span className='text-sm text-gray-400'>
+                      +{remainingItemsCount} more
                     </span>
-                  </div>
-                )
-              })}
-              {remainingItemsCount > 0 && (
-                <span className='text-sm text-gray-400'>
-                  +{remainingItemsCount} more
-                </span>
-              )}
-            </div>
+                  )}
+                </div>
               )
             }}
             selectionMode='multiple'
@@ -309,7 +312,16 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
             label='Task Date Range'
             value={editForm.dateRange}
             onChange={value => setEditForm({ ...editForm, dateRange: value })}
-            className='text-white'
+            className='bg-[#212121] text-white border-gray-600'
+            calendarClassName='bg-[#212121] text-white border-gray-600'
+            dayClassName={() =>
+              `hover:bg-gray-700 data-[selected]:bg-gray-600 data-[hovered]:bg-gray-700 text-white`
+            }
+            headerClassName='bg-[#212121] text-white'
+            inputClassName='bg-[#212121] text-white border-gray-600 placeholder-gray-400'
+            nextButtonClassName='text-white hover:bg-gray-700'
+            prevButtonClassName='text-white hover:bg-gray-700'
+            monthYearButtonClassName='text-white hover:bg-gray-700'
           />
           <div className='flex gap-2 mt-1'>
             <button
@@ -485,12 +497,16 @@ const Column: React.FC<ColumnProps> = ({
             value={form.description}
             onChange={e => setForm({ ...form, description: e.target.value })}
           />
+
           <Select
             classNames={{
               trigger:
                 'min-h-12 py-2 text-sm bg-[#212121] text-white border-gray-600',
               value:
-                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide'
+                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
+              listbox: 'bg-[#212121] text-white',
+              popoverContent: 'bg-[#212121] border-gray-600',
+              item: 'text-white bg-[#212121] data-[hover=true]:bg-[#212121] data-[selected=true]:bg-gray-600'
             }}
             items={members}
             label='Assigned to'
@@ -543,14 +559,19 @@ const Column: React.FC<ColumnProps> = ({
               </SelectItem>
             )}
           </Select>
+
           <DateRangePicker
             isRequired
             aria-label='Task Date Range'
             label='Task Date Range'
             value={form.dateRange}
             onChange={value => setForm({ ...form, dateRange: value })}
-            className='text-white'
+            className='dark'
+            classNames={{
+              inputWrapper: 'bg-background2'
+            }}
           />
+
           <div className='flex gap-2 mt-1'>
             <button
               className={`flex-1 px-3 py-2 text-sm text-white rounded ${
