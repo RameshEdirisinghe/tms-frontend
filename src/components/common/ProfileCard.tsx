@@ -1,16 +1,35 @@
+import { useEffect, useState } from "react";
 import { Avatar, AvatarGroup } from "@heroui/react";
 import { User } from "lucide-react";
-import type {ProfileCardUser} from "../../layouts/UserLayout";
+import type { ProfileCardUser } from "../../layouts/UserLayout";
+import { getProjectsByTeamId, type Project } from "../../services/projectService";
 
 interface ProfileCardProps {
     user: ProfileCardUser;
 }
 
 const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
-    console.log(user)
+    const [currentProject, setCurrentProject] = useState<Project | null>(null);
+
+    useEffect(() => {
+        const fetchProject = async () => {
+            if (user.teamId) {
+                try {
+                    const projects = await getProjectsByTeamId(user.teamId);
+                    if (projects.length > 0) {
+                        setCurrentProject(projects[0]); // Set first project as current
+                    }
+                } catch (error) {
+                    console.error("Failed to fetch projects:", error);
+                }
+            }
+        };
+
+        fetchProject();
+    }, [user.teamId]);
+
     return (
         <div className="w-full h-auto rounded-[16px] bg-primary p-6 gap-4 flex flex-col justify-start items-start">
-
             {/* User Info */}
             <div className="w-full h-auto flex flex-row justify-start items-start gap-4">
                 {user.profilePic ? (
@@ -57,17 +76,17 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
                 )}
             </div>
 
-            {/* Current Project: only show if team exists */}
-            {user.teamId && (
+            {/* Current Project */}
+            {user.teamId && currentProject && (
                 <div className="w-full h-auto bg-primaryShade rounded-[16px] flex flex-col justify-start items-start gap-1 pb-6">
                     <p className="w-full text-start text-[16px] font-normal text-white select-none p-4 border-b-1 border-primary">
                         Current Project
                     </p>
                     <p className="w-full text-start text-[16px] font-semibold text-white select-none px-4 py-2">
-                        Cloud ERP System
+                        {currentProject.title}
                     </p>
                     <p className="w-full text-start text-[16px] font-normal text-gray1 select-none px-4 py-0">
-                        A short project description will appear here
+                        {currentProject.description || "A short project description will appear here"}
                     </p>
                 </div>
             )}
@@ -76,4 +95,3 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
 };
 
 export default ProfileCard;
-
