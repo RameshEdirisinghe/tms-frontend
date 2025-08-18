@@ -1,4 +1,3 @@
-// src/services/chat.service.ts
 import api from '../api/axios'; 
 
 interface User {
@@ -26,13 +25,13 @@ interface Message {
   content: string;
   chat: { _id: string };
   readBy: User[];
-  sendAt: string; // ISO date string
+  sendAt: string; 
 }
 
 interface CreateMessageDto {
-  sender: string; // User ID
+  sender: string; 
   content: string;
-  chat: string; // Chat ID
+  chat: string; 
 }
 
 // Fetch team chat by teamId
@@ -41,7 +40,7 @@ export const getTeamChat = async (teamId: string): Promise<Chat> => {
   return response.data;
 };
 
-// Fetch admin chat by userId (user's own ID for their admin chat)
+// Fetch admin chat by userId 
 export const getAdminChat = async (userId: string): Promise<Chat> => {
   const response = await api.get(`/chat/admin/${userId}`);
   return response.data;
@@ -59,7 +58,7 @@ export const sendMessage = async (dto: CreateMessageDto): Promise<Message> => {
   return response.data;
 };
 
-// Mark message as read (optional, can be called when viewing messages)
+// Mark message as read 
 export const markMessageAsRead = async (messageId: string, userId: string): Promise<void> => {
   await api.patch(`/messages/${messageId}/read`, { userId });
 };

@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
-import type { FC } from 'react';
+import { useState, useRef, useEffect, FC } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Spinner } from '@heroui/react';
 import ChatMethodDropdown from '../ChatMethodDropdown.tsx';
@@ -8,7 +7,7 @@ import {
   getAdminChat,
   getMessagesByChat,
   sendMessage,
-} from '../../services/chatServices.ts'; 
+} from '../../services/chatServices.ts';
 import axios from 'axios';
 
 interface Sender {
@@ -77,21 +76,32 @@ const formatTime = (isoString: string): string => {
 // Map backend messages to frontend format
 const mapToFrontendMessages = (
   backendMessages: any[],
-  currentUserId: string
+  currentUserId: string,
+  currentUser: ChatBoxProps['currentUser']
 ): Message[] => {
-  return backendMessages.map((msg, index) => ({
-    id: index + 1, // Using index for simplicity; could use msg._id if needed
-    text: msg.content,
-    sender: msg.sender._id === currentUserId ? 'user' : 'other',
-    senderInfo: {
-      _id: msg.sender._id,
-      userId: msg.sender.userId || '',
-      email: msg.sender.email,
-      fullName: msg.sender.fullName || 'Unknown',
-    },
-    date: formatDate(msg.sendAt),
-    time: formatTime(msg.sendAt),
-  }));
+  return backendMessages.map((msg, index) => {
+    const isCurrentUser = msg.sender._id === currentUserId || msg.sender === currentUserId;
+    return {
+      id: index + 1, // Using index for simplicity; could use msg._id
+      text: msg.content,
+      sender: isCurrentUser ? 'user' : 'other',
+      senderInfo: isCurrentUser
+        ? {
+            _id: currentUser._id,
+            userId: currentUser.userId,
+            email: currentUser.email,
+            fullName: currentUser.fullName,
+          }
+        : {
+            _id: msg.sender._id || msg.sender,
+            userId: msg.sender.userId || '',
+            email: msg.sender.email || 'unknown@example.com',
+            fullName: msg.sender.fullName || 'Unknown',
+          },
+      date: formatDate(msg.sendAt),
+      time: formatTime(msg.sendAt),
+    };
+  });
 };
 
 const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
@@ -122,7 +132,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           const adminChat = await getAdminChat(currentUser._id);
           setAdminChatId(adminChat._id);
           const adminBackendMsgs = await getMessagesByChat(adminChat._id);
-          setAdminMessages(mapToFrontendMessages(adminBackendMsgs, currentUser._id));
+          setAdminMessages(mapToFrontendMessages(adminBackendMsgs, currentUser._id, currentUser));
         } catch (err) {
           if (axios.isAxiosError(err) && err.response?.status === 404) {
             setNoAdminMessage('No messages on admin side');
@@ -132,7 +142,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           }
         }
 
-
         if (!teamId) {
           setNoTeamMessage('You are not in any team');
           setTeamMessages([]);
@@ -141,13 +150,13 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             const teamChat = await getTeamChat(teamId);
             setTeamChatId(teamChat._id);
             const teamBackendMsgs = await getMessagesByChat(teamChat._id);
-            setTeamMessages(mapToFrontendMessages(teamBackendMsgs, currentUser._id));
+            setTeamMessages(mapToFrontendMessages(teamBackendMsgs, currentUser._id, currentUser));
           } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
               setNoTeamMessage('No messages on team side');
               setTeamMessages([]);
             } else {
-              throw err; 
+              throw err;
             }
           }
         }
@@ -171,8 +180,24 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         content: input,
         chat: currentChatId,
       };
+      console.log('Sending message with DTO:', dto); // Debugging
       const newBackendMsg = await sendMessage(dto);
-      const newMsg = mapToFrontendMessages([newBackendMsg], currentUser._id)[0];
+      console.log('Received new message:', newBackendMsg); // Debugging
+
+      // Construct the new message using currentUser data to ensure correct sender
+      const newMsg: Message = {
+        id: (messages.length + 1), // Increment ID based on current messages
+        text: input,
+        sender: 'user',
+        senderInfo: {
+          _id: currentUser._id,
+          userId: currentUser.userId,
+          email: currentUser.email,
+          fullName: currentUser.fullName,
+        },
+        date: formatDate(new Date().toISOString()),
+        time: formatTime(new Date().toISOString()),
+      };
       setMessages((prev) => [...prev, newMsg]);
 
       setInput('');
