@@ -1,23 +1,38 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/logo.svg";
+import { authService } from "../services/authService";
 
 export const ForgotPasswordCard = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
     const [email, setEmail] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    // Load passed email on mount
     useEffect(() => {
         if (location.state?.prefillEmail) {
             setEmail(location.state.prefillEmail);
         }
     }, [location.state]);
 
-    const handleSubmit = (e: { preventDefault: () => void; }) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        navigate("/auth/forgot-password-confirmation");
+        setLoading(true);
+        setError(null);
+
+        try {
+            const res = await authService.forgotPassword(email);
+            console.log("Forgot password success:", res);
+
+            navigate("/auth/verify-otp", { state: { email } });
+        } catch (err: any) {
+            console.error("Forgot password error:", err);
+            setError(err.response?.data?.message || "Failed to send OTP");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -48,12 +63,14 @@ export const ForgotPasswordCard = () => {
                     />
                 </div>
 
+                {error && <p className="text-red-500 text-sm">{error}</p>}
+
                 <button
                     type="submit"
-                    onClick={() => navigate("/auth/verify-otp")}
-                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                    disabled={loading}
+                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
                 >
-                    Send Reset OTP
+                    {loading ? "Sending..." : "Send Reset OTP"}
                 </button>
             </form>
 
