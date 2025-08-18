@@ -28,7 +28,11 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements"
 import AdminCompany from "./pages/admin/AdminCompany"
 import AdminChats from "./pages/admin/AdminChats"
 import Employees from "./pages/admin/Employees"
-import AuthLayout from "./layouts/AuthLayout";
+
+import AuthLayout from "./layouts/AuthLayout.tsx"
+import VerifyOtp from "./pages/login/VerifyOtp.tsx"
+import ResetPassword from "./pages/login/ResetPassword.tsx"
+
 
 function App() {
     const router = createBrowserRouter(
@@ -40,6 +44,8 @@ function App() {
                 <Route path="/auth" element={<AuthLayout />}>
                     <Route path="login" element={<Login />} />
                     <Route path="forgot-password" element={<ForgotPassword />} />
+                    <Route path="verify-otp" element={<VerifyOtp />} />
+                    <Route path="reset-password" element={<ResetPassword />} />
                 </Route>
 
                 {/* Protected user routes */}
