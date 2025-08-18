@@ -1,20 +1,41 @@
-import {useState} from "react";
-import {Eye, EyeOff} from "lucide-react";
-import {useNavigate} from "react-router-dom";
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import logo from "../assets/logo.svg";
+import { authService } from "../services/authService";
 
 export const LoginCard = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const navigate = useNavigate();
 
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+
+        try {
+            const res = await authService.login({ email, password })
+
+            if (res.user.role === "SuperAdmin") {
+                navigate("/admin");
+            } else {
+                navigate("/home");
+            }
+        } catch (err: any) {
+            console.error("Login error:", err.response?.data?.message || err.message);
+            alert("Login failed. Check your credentials.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
-        <div
-            className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
+        <div className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
             <div className="flex flex-col items-center">
-                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2"/>
+                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2" />
                 <h1 className="text-3xl font-bold tracking-wide">Residue TMS Login</h1>
                 <p className="text-gray2 text-sm text-center mt-2">
                     Enter your email and password to access your account.
@@ -23,7 +44,7 @@ export const LoginCard = () => {
 
             <div className="w-full border-b border-stroke opacity-40"></div>
 
-            <form className="w-full flex flex-col gap-5">
+            <form className="w-full flex flex-col gap-5" onSubmit={handleLogin}>
                 <div>
                     <label htmlFor="email" className="block text-gray1 mb-1 text-sm font-medium">
                         Email
@@ -56,7 +77,7 @@ export const LoginCard = () => {
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray2 hover:text-white"
                         >
-                            {showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
+                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
 
@@ -75,9 +96,10 @@ export const LoginCard = () => {
 
                 <button
                     type="submit"
+                    disabled={loading}
                     className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200"
                 >
-                    Login
+                    {loading ? "Logging in..." : "Login"}
                 </button>
             </form>
         </div>
