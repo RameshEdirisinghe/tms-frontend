@@ -5,8 +5,8 @@ import ActivityGrid from '../../components/ActivityGrid';
 import KanbanBoard from '../../components/KanbanBoard';
 
 
-const Dashboard = () => {
-  const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible');
+const UserDashboard = () => {
+  const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible')
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -36,4 +36,4 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+export default UserDashboard
