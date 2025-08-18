@@ -24,7 +24,7 @@ import {
 } from "lucide-react"
 import DeleteModal from "../modals/DeleteModal"
 import ViewProjectModal from "../modals/projects/ViewProjectModal"
-import ProjectModal from "../modals/projects/CreateEditProjectModal"
+import CreateEditProjectModal from "../modals/projects/CreateEditProjectModal"
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""
@@ -200,6 +200,7 @@ const DataTable = ({ tableData, tableFor }) => {
   const {isOpen: isViewModalOpen, onOpen: onViewModalOpen, onOpenChange: onViewModalOpenChange} = useDisclosure()
   const {isOpen: isCreateEditModalOpen, onOpen: onCreateEditModalOpen, onOpenChange: onCreateEditModalOpenChange} = useDisclosure()
   const {isOpen: isDeleteModalOpen, onOpen: onDeleteModalOpen, onOpenChange: onDeleteModalOpenChange} = useDisclosure()
+  const [modalType, setModalType] = useState("")
 
   const [selectedItem, setSelectedItem] = useState(null)
 
@@ -209,7 +210,16 @@ const DataTable = ({ tableData, tableFor }) => {
     onViewModalOpen()
   }
 
-  const handleClickCreateEdit = (item) => {
+  const handleClickEdit = (item) => {
+    setModalType('')
+    setModalType('edit')
+    setSelectedItem(null)
+    setSelectedItem(item)
+    onCreateEditModalOpen()
+  }
+  const handleClickCreate = (item) => {
+    setModalType('')
+    setModalType('create')
     setSelectedItem(null)
     setSelectedItem(item)
     onCreateEditModalOpen()
@@ -254,7 +264,7 @@ const DataTable = ({ tableData, tableFor }) => {
             <div onClick={()=>{handleClickView(data)}}className={` ${!actions?.view?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
                 <Eye  size={16} className="text-yellow-500"/> 
             </div>
-            <div onClick={()=>{handleClickCreateEdit(data)}} className={` ${!actions.edit?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
+            <div onClick={()=>{handleClickEdit(data)}} className={` ${!actions.edit?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
                 <Pencil  size={16} className="text-purple-500"/> 
             </div>
             <div onClick={()=>{handleClickDelete(data)}} className={` ${!actions?.delete?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
@@ -402,7 +412,7 @@ const DataTable = ({ tableData, tableFor }) => {
                 ))}
               </DropdownMenu>
             </Dropdown>
-            <Button onClick={()=>{handleClickCreateEdit(data)}} className="!rounded-[12px]" color="primary" endContent={<PlusIcon />}>
+            <Button onClick={()=>{handleClickCreate(data)}} className="!rounded-[12px]" color="primary" endContent={<PlusIcon />}>
               Add New
             </Button>
           </div>
@@ -524,11 +534,12 @@ const DataTable = ({ tableData, tableFor }) => {
         selectedItem={selectedItem}
         module={tableFor}
       />
-      <ProjectModal
+      <CreateEditProjectModal
         isOpen={isCreateEditModalOpen}
         onOpenChange={onCreateEditModalOpenChange}
         selectedItem={selectedItem}
         module={tableFor}
+        type={modalType}
       />
     </>
   )
