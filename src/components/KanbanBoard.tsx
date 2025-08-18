@@ -341,7 +341,7 @@ const TaskCard: React.FC<{
                 </DropdownItem>
                 <DropdownItem
                   key="delete"
-                  color="danger"
+                  color="success"
                   startContent={<Trash size={14} />}
                   onClick={handleDeleteTask}
                 >
