@@ -30,23 +30,23 @@ export const authService = {
         return res.data;
     },
 
-    logout: async (): Promise<{ message: string }> => {
-        const res = await api.post("/auth/logout", null, { withCredentials: true });
-        return res.data;
-    },
-
     forgotPassword: async (email: string): Promise<{ message: string }> => {
         const res = await api.post("/auth/forgot-password", { email });
         return res.data;
     },
 
-    verifyResetCode: async (email: string, code: string): Promise<{ valid: boolean }> => {
+    verifyResetCode: async (email: string, code: string): Promise<{ message: string }> => {
         const res = await api.post("/auth/verify-reset-code", { email, code });
         return res.data;
     },
 
     resetPassword: async (email: string, code: string, newPassword: string): Promise<{ message: string }> => {
         const res = await api.post("/auth/reset-password", { email, code, newPassword });
+        return res.data;
+    },
+
+    logout: async (): Promise<{ message: string }> => {
+        const res = await api.post("/auth/logout", null, { withCredentials: true });
         return res.data;
     },
 };
