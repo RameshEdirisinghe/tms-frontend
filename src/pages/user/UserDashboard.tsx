@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import ActivityGrid from '../../components/ActivityGrid'
 
 const UserDashboard = () => {
