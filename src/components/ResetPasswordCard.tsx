@@ -1,8 +1,9 @@
-import {useState, useEffect} from "react";
-import {Eye, EyeOff} from "lucide-react";
-import {useNavigate, useLocation} from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Alert } from "@heroui/react";
 import logo from "../assets/logo.svg";
-import {authService} from "../services/authService";
+import { authService } from "../services/authService";
 
 export const ResetPasswordCard = () => {
     const [password, setPassword] = useState("");
@@ -10,7 +11,9 @@ export const ResetPasswordCard = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [passwordError, setPasswordError] = useState<string | null>(null);
+    const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(null);
+    const [generalError, setGeneralError] = useState<string | null>(null);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -19,46 +22,61 @@ export const ResetPasswordCard = () => {
 
     useEffect(() => {
         if (!email || !otp) {
-            setError("Missing verification details. Please restart the forgot password flow.");
+            setGeneralError("Missing verification details. Please restart the forgot password flow.");
         }
     }, [email, otp]);
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const validateInputs = (): boolean => {
+        let valid = true;
+        setPasswordError(null);
+        setConfirmPasswordError(null);
+        setGeneralError(null);
 
-        if (!email || !otp) return;
-        if (password !== confirmPassword) {
-            setError("Passwords do not match!");
-            return;
+        if (!password) {
+            setPasswordError("Password is required.");
+            valid = false;
+        } else if (password.length < 6) {
+            setPasswordError("Password must be at least 6 characters.");
+            valid = false;
         }
 
-        setLoading(true);
-        setError(null);
+        if (!confirmPassword) {
+            setConfirmPasswordError("Confirm password is required.");
+            valid = false;
+        } else if (password !== confirmPassword) {
+            setConfirmPasswordError("Passwords do not match.");
+            valid = false;
+        }
 
+        return valid;
+    };
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!email || !otp) return;
+        if (!validateInputs()) return;
+
+        setLoading(true);
         try {
             const res = await authService.resetPassword(email, otp, password);
-            console.log("Reset password result:", res);
-
             if (res.message === "Password reset successfully") {
                 navigate("/auth/login");
             } else {
-                setError(res.message || "Failed to reset password. Please try again.");
+                setGeneralError(res.message || "Failed to reset password. Please try again.");
             }
         } catch (err: any) {
             console.error("Reset password error:", err);
-            setError(err.response?.data?.message || "Failed to reset password. Please try again.");
+            setGeneralError(err.response?.data?.message || "Failed to reset password. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div
-            className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
-
+        <div className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
             {/* Logo & Header */}
             <div className="flex flex-col items-center">
-                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2"/>
+                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2" />
                 <h1 className="text-3xl font-bold tracking-wide text-white">Reset Password</h1>
                 <p className="text-gray2 text-sm text-center mt-2">
                     Enter a new password to secure your account.
@@ -78,17 +96,19 @@ export const ResetPasswordCard = () => {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Enter new password"
-                            className="w-full px-4 py-3 pr-12 rounded-lg bg-background3 text-white border border-stroke placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200"
-                            required
+                            className={`w-full px-4 py-3 pr-12 rounded-lg bg-background3 text-white border ${
+                                passwordError ? "border-red-500" : "border-stroke"
+                            } placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200`}
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray2 hover:text-white"
                         >
-                            {showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
+                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
+                    {passwordError && <p className="text-red-500 text-sm mt-1">{passwordError}</p>}
                 </div>
 
                 {/* Confirm Password */}
@@ -100,20 +120,22 @@ export const ResetPasswordCard = () => {
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}
                             placeholder="Confirm new password"
-                            className="w-full px-4 py-3 pr-12 rounded-lg bg-background3 text-white border border-stroke placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200"
-                            required
+                            className={`w-full px-4 py-3 pr-12 rounded-lg bg-background3 text-white border ${
+                                confirmPasswordError ? "border-red-500" : "border-stroke"
+                            } placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200`}
                         />
                         <button
                             type="button"
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray2 hover:text-white"
                         >
-                            {showConfirmPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
+                            {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
                     </div>
+                    {confirmPasswordError && <p className="text-red-500 text-sm mt-1">{confirmPasswordError}</p>}
                 </div>
 
-                {error && <p className="text-red-500 text-sm">{error}</p>}
+                {generalError && <Alert color="danger" title={generalError} />}
 
                 <button
                     type="submit"

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import logo from "../assets/logo.svg";
 import { authService } from "../services/authService";
+import { Alert } from "@heroui/react";
 
 export const ForgotPasswordCard = () => {
     const navigate = useNavigate();
@@ -9,7 +10,8 @@ export const ForgotPasswordCard = () => {
 
     const [email, setEmail] = useState("");
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [generalError, setGeneralError] = useState<string | null>(null);
+    const [emailError, setEmailError] = useState<string | null>(null);
 
     useEffect(() => {
         if (location.state?.prefillEmail) {
@@ -17,19 +19,31 @@ export const ForgotPasswordCard = () => {
         }
     }, [location.state]);
 
+    const validateEmail = (): boolean => {
+        setEmailError(null);
+        setGeneralError(null);
+
+        if (!email) {
+            setEmailError("Email is required.");
+            return false;
+        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+            setEmailError("Enter a valid email address.");
+            return false;
+        }
+        return true;
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validateEmail()) return;
+
         setLoading(true);
-        setError(null);
 
         try {
-            const res = await authService.forgotPassword(email);
-            console.log("Forgot password success:", res);
-
+            await authService.forgotPassword(email);
             navigate("/auth/verify-otp", { state: { email } });
         } catch (err: any) {
-            console.error("Forgot password error:", err);
-            setError(err.response?.data?.message || "Failed to send OTP");
+            setGeneralError(err.response?.data?.message || "Failed to send OTP");
         } finally {
             setLoading(false);
         }
@@ -41,7 +55,7 @@ export const ForgotPasswordCard = () => {
                 <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2" />
                 <h1 className="text-3xl font-bold tracking-wide text-white">Forgot Password</h1>
                 <p className="text-gray2 text-sm text-center mt-2">
-                    Enter your email address and we’ll send you a OTP to reset your password.
+                    Enter your email address and we’ll send you an OTP to reset your password.
                 </p>
             </div>
 
@@ -58,12 +72,14 @@ export const ForgotPasswordCard = () => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Enter your email"
-                        className="w-full px-4 py-3 rounded-lg bg-background3 text-white border border-stroke placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200"
-                        required
+                        className={`w-full px-4 py-3 rounded-lg bg-background3 text-white border ${
+                            emailError ? "border-red-500" : "border-stroke"
+                        } placeholder-gray2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary transition-all duration-200`}
                     />
+                    {emailError && <p className="text-red-500 text-sm mt-1">{emailError}</p>}
                 </div>
 
-                {error && <p className="text-red-500 text-sm">{error}</p>}
+                {generalError && <Alert color="danger" title={generalError} />}
 
                 <button
                     type="submit"
