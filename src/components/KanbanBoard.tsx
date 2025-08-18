@@ -1,5 +1,4 @@
-// File: src/components/KanbanBoard.tsx
-import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
@@ -15,22 +14,19 @@ import {
   DropdownItem,
   Tooltip,
 } from '@heroui/react';
-import { parseDate, type DateValue } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
 import { useDateFormatter } from '@react-aria/i18n';
 import { Pencil, Trash, MoreVertical } from 'lucide-react';
 import { teamAvatars } from './common/ProfileCard';
 
-// Constants
-const ItemType = { CARD: 'card' } as const;
+const ItemType = { CARD: 'card' };
 
-// Interfaces
 interface User {
   id: number;
   fullName: string;
   username: string;
   email: string;
   avatar: string;
-  
 }
 
 interface Task {
@@ -42,21 +38,8 @@ interface Task {
   startDate: string;
   endDate: string;
   teamId: string;
-  item?: string; // Optional for SelectItem
-
-
 }
 
-interface FormState {
-  title: string;
-  description: string;
-  users: User[];
-  dateRange: { start: DateValue; end: DateValue } | null;
-  item?: string; // Optional for SelectItem
-  textValue?: string; // Optional for SelectItem
-}
-
-// Mock Data
 const mockUsers: User[] = teamAvatars.map((avatar, index) => ({
   id: index + 1,
   fullName: `User ${index + 1}`,
@@ -118,19 +101,18 @@ const mockTasks: Task[] = [
   },
 ];
 
-// TaskCard Component
 interface TaskCardProps {
   task: Task;
   setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
   members: User[];
 }
 
-const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) => {
+const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
   const [{ isDragging }, drag] = useDrag(
     () => ({
       type: ItemType.CARD,
-      item: task,
-      collect: (monitor) => ({
+      item: { ...task },
+      collect: monitor => ({
         isDragging: monitor.isDragging(),
       }),
     }),
@@ -138,12 +120,12 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
   );
 
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState<FormState>({
+  const [editForm, setEditForm] = useState({
     title: task.name,
     description: task.description,
     users: task.users
-      .map((u) => members.find((m) => m.id === u.id))
-      .filter((u): u is User => Boolean(u)),
+      .map(u => members.find(m => m.id === u.id))
+      .filter(Boolean) as User[],
     dateRange: {
       start: parseDate(task.startDate),
       end: parseDate(task.endDate),
@@ -152,58 +134,55 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
 
   const formatter = useDateFormatter({ dateStyle: 'medium' });
 
-  const getUserDetails = useCallback(
-    (userId: number): User =>
-      members.find((member) => member.id === userId) || {
-        id: userId,
-        username: 'Unknown',
-        fullName: 'Unknown User',
-        email: 'unknown@example.com',
-        avatar: 'https://i.pravatar.cc/150?u=unknown',
-      },
-    [members]
-  );
+  const getUserDetails = (userId: number): User =>
+    members.find(member => member.id === userId) || {
+      id: userId,
+      username: 'Unknown',
+      fullName: 'Unknown User',
+      email: 'unknown@example.com',
+      avatar: 'https://i.pravatar.cc/150?u=unknown',
+    };
 
-  const handleUpdateTask = useCallback(() => {
+  const handleUpdateTask = () => {
     if (!editForm.title || !editForm.users.length || !editForm.dateRange) {
       alert('Please fill all required fields');
       return;
     }
 
-    setTaskData((currentTasks) => {
-      const updatedTasks = { ...currentTasks };
-      for (const column in updatedTasks) {
-        updatedTasks[column] = updatedTasks[column].map((t) =>
+    setTaskData(prev => {
+      const newState = { ...prev };
+      for (const col in newState) {
+        newState[col] = newState[col].map(t =>
           t.id === task.id
             ? {
                 ...t,
                 name: editForm.title,
                 description: editForm.description,
-                users: editForm.users.map((u) => ({ id: u.id })),
-                startDate: editForm.dateRange!.start.toString(),
-                endDate: editForm.dateRange!.end.toString(),
+                users: editForm.users.map(u => ({ id: u.id })),
+                startDate: editForm.dateRange.start.toString(),
+                endDate: editForm.dateRange.end.toString(),
               }
             : t
         );
       }
-      return updatedTasks;
+      return newState;
     });
     setIsEditing(false);
-  }, [editForm, task.id, setTaskData]);
+  };
 
-  const handleDeleteTask = useCallback(() => {
+  const handleDeleteTask = () => {
     if (!confirm('Are you sure you want to delete this task?')) return;
 
-    setTaskData((currentTasks) => {
-      const updatedTasks = { ...currentTasks };
-      for (const column in updatedTasks) {
-        updatedTasks[column] = updatedTasks[column].filter((t) => t.id !== task.id);
+    setTaskData(prev => {
+      const newState = { ...prev };
+      for (const col in newState) {
+        newState[col] = newState[col].filter(t => t.id !== task.id);
       }
-      return updatedTasks;
+      return newState;
     });
-  }, [task.id, setTaskData]);
+  };
 
-  const dragRef = useRef<HTMLDivElement>(null);
+  const dragRef = React.useRef<HTMLDivElement>(null);
   drag(dragRef);
 
   return (
@@ -213,8 +192,6 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
         isDragging ? 'opacity-50' : 'opacity-100'
       }`}
       style={{ cursor: 'grab' }}
-      role="button"
-      aria-label={`Task: ${task.name}`}
     >
       {isEditing ? (
         <div className="flex flex-col gap-3">
@@ -223,64 +200,72 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
             placeholder="Task Name"
             type="text"
             value={editForm.title}
-            onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-            required
-            aria-label="Task Name"
+            onChange={e => setEditForm({ ...editForm, title: e.target.value })}
           />
           <textarea
             className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white min-h-[80px]"
             placeholder="Description"
             value={editForm.description}
-            onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-            aria-label="Task Description"
+            onChange={e =>
+              setEditForm({ ...editForm, description: e.target.value })
+            }
           />
           <Select
             classNames={{
-              trigger: 'min-h-12 py-1 text-sm bg-[#212121] text-white border-gray-600',
-              value: 'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
+              trigger:
+                'min-h-12 py-1 text-sm bg-[#212121] text-white border-gray-600',
+              value:
+                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
               listbox: 'bg-[#212121] text-white',
               popoverContent: 'bg-[#212121] border-gray-600',
             }}
             items={members}
             label="Assigned to"
-            selectedKeys={new Set(editForm.users.map((u) => u.id.toString()))}
-            renderValue={(items) => {
+            selectedKeys={new Set(editForm.users.map(u => u.id.toString()))}
+            renderValue={items => {
               const visibleItems = items.slice(0, 1);
               const remainingItemsCount = items.length - visibleItems.length;
               return (
                 <div className="flex items-center justify-center w-full gap-2">
-                  {visibleItems.map((item) => {
+                  {visibleItems.map(item => {
                     const user = item.data;
                     if (!user) return null;
                     return (
                       <div key={user.id} className="flex items-center gap-2">
                         <Avatar radius="full" size="sm" src={user.avatar} />
-                        <span className="text-sm truncate text-white">{user.fullName}</span>
+                        <span className="text-sm truncate text-white">
+                          {user.fullName}
+                        </span>
                       </div>
                     );
                   })}
                   {remainingItemsCount > 0 && (
-                    <span className="text-sm text-gray-600">+{remainingItemsCount} more</span>
+                    <span className="text-sm text-gray-600">
+                      +{remainingItemsCount} more
+                    </span>
                   )}
                 </div>
               );
             }}
             selectionMode="multiple"
-            onSelectionChange={(keys) => {
+            onSelectionChange={keys => {
               const selectedUsers = Array.from(keys)
-                .map((k) => members.find((u) => u.id === Number(k)))
-                .filter((u): u is User => Boolean(u));
-              setEditForm((prev) => ({ ...prev, users: selectedUsers }));
+                .map(k => members.find(u => u.id === Number(k)))
+                .filter(Boolean) as User[];
+              setEditForm(prev => ({ ...prev, users: selectedUsers }));
             }}
-            aria-label="Assign Users"
           >
-            {(user) => (
+            {user => (
               <SelectItem key={user.id} textValue={user.fullName}>
                 <div className="flex items-center gap-2">
                   <Avatar radius="full" size="sm" src={user.avatar} />
                   <div className="flex flex-col min-w-0">
-                    <span className="text-sm truncate text-white">{user.fullName}</span>
-                    <span className="text-xs text-gray-400 truncate">{user.email}</span>
+                    <span className="text-sm truncate text-white">
+                      {user.fullName}
+                    </span>
+                    <span className="text-xs text-gray-400 truncate">
+                      {user.email}
+                    </span>
                   </div>
                 </div>
               </SelectItem>
@@ -291,15 +276,19 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
             aria-label="Task Date Range"
             label="Task Date Range"
             value={editForm.dateRange}
-            onChange={(value) => setEditForm({ ...editForm, dateRange: value })}
-            classNames={{
-              base: 'bg-[#212121] text-white border-gray-600',
-              inputWrapper: 'bg-[#212121] text-white border-gray-600 placeholder-gray-400',
-              calendar: 'bg-[#212121] text-white border-gray-600',
-              calendarContent: 'bg-[#212121] text-white',
-              day: 'hover:bg-gray-700 data-[selected=true]:bg-gray-600 text-white',
-              button: 'text-white hover:bg-gray-700',
+            onChange={value => {
+              if (value) setEditForm({ ...editForm, dateRange: value });
             }}
+            className="bg-[#212121] text-white border-gray-600"
+            calendarClassName="bg-[#212121] text-white border-gray-600"
+            dayClassName={() =>
+              `hover:bg-gray-700 data-[selected]:bg-gray-600 data-[hovered]:bg-gray-700 text-white`
+            }
+            headerClassName="bg-[#212121] text-white"
+            inputClassName="bg-[#212121] text-white border-gray-600 placeholder-gray-400"
+            nextButtonClassName="text-white hover:bg-gray-700"
+            prevButtonClassName="text-white hover:bg-gray-700"
+            monthYearButtonClassName="text-white hover:bg-gray-700"
           />
           <div className="flex gap-2 mt-1">
             <button
@@ -308,7 +297,9 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
                   ? 'bg-[#065F46] hover:bg-[#047857]'
                   : 'bg-gray-600 cursor-not-allowed'
               }`}
-              disabled={!editForm.title || !editForm.users.length || !editForm.dateRange}
+              disabled={
+                !editForm.title || !editForm.users.length || !editForm.dateRange
+              }
               onClick={handleUpdateTask}
             >
               Update Task
@@ -329,7 +320,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
             </p>
             <Dropdown>
               <DropdownTrigger>
-                <button className="p-1 text-gray-400 hover:text-white" aria-label="Task Options">
+                <button className="p-1 text-gray-400 hover:text-white">
                   <MoreVertical size={16} />
                 </button>
               </DropdownTrigger>
@@ -337,7 +328,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
                 <DropdownItem
                   key="edit"
                   startContent={<Pencil size={14} />}
-                  onPress={() => setIsEditing(true)}
+                  onClick={() => setIsEditing(true)}
                 >
                   Edit
                 </DropdownItem>
@@ -345,7 +336,7 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
                   key="delete"
                   color="danger"
                   startContent={<Trash size={14} />}
-                  onPress={handleDeleteTask}
+                  onClick={handleDeleteTask}
                 >
                   Delete
                 </DropdownItem>
@@ -364,14 +355,16 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
           {task.users.length > 0 && (
             <div className="flex items-center justify-end mt-3 space-x-2">
               <AvatarGroup isBordered max={3} className="flex flex-wrap gap-2">
-                {task.users.map((user) => {
+                {task.users.map(user => {
                   const userDetails = getUserDetails(user.id);
                   return (
                     <Tooltip
                       key={user.id}
                       content={
                         <div className="px-1 py-2">
-                          <div className="font-bold text-sm text-black">{userDetails.fullName}</div>
+                          <div className="font-bold text-small text-black">
+                            {userDetails.fullName}
+                          </div>
                         </div>
                       }
                     >
@@ -391,21 +384,15 @@ const TaskCard: React.FC<TaskCardProps> = memo(({ task, setTaskData, members }) 
       )}
     </div>
   );
-});
+};
 
-// Column Component
 interface ColumnProps {
   title: string;
   tasks: Task[];
-  onDrop: (task: Task, newColumn: string) => void;
-  handleAddTask: (params: {
-    form: FormState;
-    setForm: React.Dispatch<React.SetStateAction<FormState>>;
-    setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
-    setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  }) => void;
-  form: FormState;
-  setForm: React.Dispatch<React.SetStateAction<FormState>>;
+  onDrop: (item: Task, newColumn: string) => void;
+  handleAddTask: (params: any) => void;
+  form: any;
+  setForm: React.Dispatch<React.SetStateAction<any>>;
   isAddTaskAllowed?: boolean;
   isFormVisible: boolean;
   setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
@@ -413,198 +400,200 @@ interface ColumnProps {
   setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
 }
 
-const Column: React.FC<ColumnProps> = memo(
-  ({
-    title,
-    tasks = [],
-    onDrop,
-    handleAddTask,
-    form,
-    setForm,
-    isAddTaskAllowed = false,
-    isFormVisible = false,
-    setIsFormVisible,
-    members,
-    setTaskData,
-  }) => {
-    const [{ isOver }, drop] = useDrop(
-      () => ({
-        accept: ItemType.CARD,
-        drop: (droppedTask: Task) => onDrop(droppedTask, title),
-        collect: (monitor) => ({
-          isOver: monitor.isOver(),
-        }),
+const Column: React.FC<ColumnProps> = ({
+  title,
+  tasks = [],
+  onDrop,
+  handleAddTask,
+  form,
+  setForm,
+  isAddTaskAllowed = false,
+  isFormVisible = false,
+  setIsFormVisible,
+  members,
+  setTaskData,
+}) => {
+  const [{ isOver }, drop] = useDrop(
+    () => ({
+      accept: ItemType.CARD,
+      drop: (item: Task) => onDrop(item, title),
+      collect: monitor => ({
+        isOver: monitor.isOver(),
       }),
-      [title]
-    );
+    }),
+    [title]
+  );
 
-    const dropRef = useRef<HTMLDivElement>(null);
-    drop(dropRef);
+  return (
+    <div
+      ref={drop}
+      className={`flex flex-col p-4 rounded-lg bg-[#212121] transition-colors ${
+        isOver ? 'border-2 border-green-500' : 'border-2 border-transparent'
+      }`}
+      style={{
+        minHeight: '512px',
+        maxHeight: 'calc(100vh - 200px)',
+        overflow: 'hidden',
+      }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center">
+          {isAddTaskAllowed && (
+            <button
+              className="w-8 h-8 mr-2 text-gray-400 bg-[#2A2A2A] border border-gray-600 rounded-full hover:bg-gray-700"
+              onClick={() => setIsFormVisible(!isFormVisible)}
+            >
+              <span className="text-lg">{isFormVisible ? '−' : '+'}</span>
+            </button>
+          )}
+          <p className="text-base font-semibold text-white truncate">{title}</p>
+        </div>
+        <span className="px-2 py-1 text-xs font-medium text-gray-400 bg-gray-600 rounded-full">
+          {tasks.length}
+        </span>
+      </div>
 
-    return (
-      <div
-        ref={dropRef}
-        className={`flex flex-col p-4 rounded-lg bg-[#212121] ${isOver ? 'border-2 border-green-500' : ''}`}
-        style={{
-          minHeight: '512px',
-          maxHeight: 'calc(100vh - 200px)',
-          overflow: 'hidden',
-        }}
-        role="region"
-        aria-label={`${title} Column`}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center">
+      {isAddTaskAllowed && isFormVisible && (
+        <div className="flex flex-col gap-3 p-3 mb-4 bg-[#2A2A2A] rounded-lg shadow-inner">
+          <input
+            required
+            className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white"
+            placeholder="Task Name"
+            type="text"
+            value={form.title}
+            onChange={e => setForm({ ...form, title: e.target.value })}
+          />
+          <textarea
+            className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white min-h-[80px]"
+            placeholder="Description"
+            value={form.description}
+            onChange={e => setForm({ ...form, description: e.target.value })}
+          />
+          <Select
+            classNames={{
+              trigger:
+                'min-h-12 py-2 text-sm bg-[#212121] text-white border-gray-600',
+              value:
+                'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
+              listbox: 'bg-[#212121] text-white',
+              popoverContent: 'bg-[#212121] border-gray-600',
+              item: 'text-white bg-[#212121] data-[hover=true]:bg-[#212121] data-[selected=true]:bg-gray-600',
+            }}
+            items={members}
+            label="Assigned to"
+            selectedKeys={new Set(form.users.map((u: User) => u.id.toString()))}
+            renderValue={items => {
+              const visibleItems = items.slice(0, 1);
+              const remainingItemsCount = items.length - visibleItems.length;
+              return (
+                <div className="flex items-center justify-center w-full gap-2">
+                  {visibleItems.map(item => {
+                    const user = item.data;
+                    if (!user) return null;
+                    return (
+                      <div key={user.id} className="flex items-center gap-2">
+                        <Avatar radius="full" size="sm" src={user.avatar} />
+                        <span className="text-sm truncate text-white">
+                          {user.fullName}
+                        </span>
+                      </div>
+                    );
+                  })}
+                  {remainingItemsCount > 0 && (
+                    <span className="text-sm text-gray-400">
+                      +{remainingItemsCount} more
+                    </span>
+                  )}
+                </div>
+              );
+            }}
+            selectionMode="multiple"
+            onSelectionChange={keys => {
+              const selectedUsers = Array.from(keys)
+                .map(k => members.find(u => u.id === Number(k)))
+                .filter(Boolean) as User[];
+              setForm(prev => ({ ...prev, users: selectedUsers }));
+            }}
+          >
+            {user => (
+              <SelectItem key={user.id} textValue={user.fullName}>
+                <div className="flex items-center gap-2">
+                  <Avatar radius="full" size="sm" src={user.avatar} />
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-sm truncate text-white">
+                      {user.fullName}
+                    </span>
+                    <span className="text-xs text-gray-400 truncate">
+                      {user.email}
+                    </span>
+                  </div>
+                </div>
+              </SelectItem>
+            )}
+          </Select>
+          <DateRangePicker
+            isRequired
+            aria-label="Task Date Range"
+            label="Task Date Range"
+            value={form.dateRange}
+            onChange={value => setForm({ ...form, dateRange: value })}
+            className="dark"
+            classNames={{
+              inputWrapper: 'bg-background2',
+            }}
+          />
+          <div className="flex gap-2 mt-1">
+            <button
+              className={`flex-1 px-3 py-2 text-sm text-white rounded ${
+                form.title && form.users.length && form.dateRange
+                  ? 'bg-[#065F46] hover:bg-[#047857]'
+                  : 'bg-gray-600 cursor-not-allowed'
+              }`}
+              disabled={!form.title || !form.users.length || !form.dateRange}
+              onClick={() =>
+                handleAddTask({ form, setForm, setTaskData, setIsFormVisible })
+              }
+            >
+              + Add Task
+            </button>
+            <button
+              className="flex-1 px-3 py-2 text-sm text-white bg-gray-600 rounded hover:bg-gray-700"
+              onClick={() => setIsFormVisible(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 pr-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-[#212121]">
+        {tasks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-gray-400">
+            <p className="text-sm">No tasks here yet</p>
             {isAddTaskAllowed && (
               <button
-                className="w-8 h-8 mr-2 text-gray-400 bg-[#2A2A2A] border border-gray-600 rounded-full hover:bg-gray-700"
-                onClick={() => setIsFormVisible(!isFormVisible)}
-                aria-label={isFormVisible ? 'Close task form' : 'Open task form'}
+                className="mt-2 text-xs text-green-500 hover:text-green-600"
+                onClick={() => setIsFormVisible(true)}
               >
-                <span className="text-lg">{isFormVisible ? '−' : '+'}</span>
+                + Add your first task
               </button>
             )}
-            <p className="text-base font-semibold text-white truncate">{title}</p>
           </div>
-          <span className="px-2 py-1 text-xs font-medium text-gray-400 bg-gray-600 rounded-full">
-            {tasks.length}
-          </span>
-        </div>
-
-        {isAddTaskAllowed && isFormVisible && (
-          <div className="flex flex-col gap-3 p-3 mb-4 bg-[#2A2A2A] rounded-lg shadow-inner">
-            <input
-              required
-              className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white"
-              placeholder="Task Name"
-              type="text"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              aria-label="Task Name"
+        ) : (
+          tasks.map(task => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              setTaskData={setTaskData}
+              members={members}
             />
-            <textarea
-              className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white min-h-[80px]"
-              placeholder="Description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              aria-label="Task Description"
-            />
-            <Select
-              classNames={{
-                trigger: 'min-h-12 py-2 text-sm bg-[#212121] text-white border-gray-600',
-                value: 'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
-                listbox: 'bg-[#212121] text-white',
-                popoverContent: 'bg-[#212121] border-gray-600',
-                item: 'text-white bg-[#212121] data-[hover=true]:bg-gray-600 data-[selected=true]:bg-gray-600',
-              }}
-              items={members}
-              label="Assigned to"
-              selectedKeys={new Set(form.users.map((u) => u.id.toString()))}
-              renderValue={(items) => {
-                const visibleItems = items.slice(0, 1);
-                const remainingItemsCount = items.length - visibleItems.length;
-                return (
-                  <div className="flex items-center justify-center w-full gap-2">
-                    {visibleItems.map((item) => {
-                      const user = item.data;
-                      if (!user) return null;
-                      return (
-                        <div key={user.id} className="flex items-center gap-2">
-                          <Avatar radius="full" size="sm" src={user.avatar} />
-                          <span className="text-sm truncate text-white">{user.fullName}</span>
-                        </div>
-                      );
-                    })}
-                    {remainingItemsCount > 0 && (
-                      <span className="text-sm text-gray-400">+{remainingItemsCount} more</span>
-                    )}
-                  </div>
-                );
-              }}
-              selectionMode="multiple"
-              onSelectionChange={(keys) => {
-                const selectedUsers = Array.from(keys)
-                  .map((k) => members.find((u) => u.id === Number(k)))
-                  .filter((u): u is User => Boolean(u));
-                setForm((prev) => ({ ...prev, users: selectedUsers }));
-              }}
-              aria-label="Assign Users"
-            >
-              {(user) => (
-                <SelectItem key={user.id} textValue={user.fullName}>
-                  <div className="flex items-center gap-2">
-                    <Avatar radius="full" size="sm" src={user.avatar} />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm truncate text-white">{user.fullName}</span>
-                      <span className="text-xs text-gray-400 truncate">{user.email}</span>
-                    </div>
-                  </div>
-                </SelectItem>
-              )}
-            </Select>
-            <DateRangePicker
-              isRequired
-              aria-label="Task Date Range"
-              label="Task Date Range"
-              value={form.dateRange}
-              onChange={(value) => setForm({ ...form, dateRange: value })}
-              classNames={{
-                base: 'bg-[#212121] text-white border-gray-600',
-                inputWrapper: 'bg-[#212121] text-white border-gray-600 placeholder-gray-400',
-                calendar: 'bg-[#212121] text-white border-gray-600',
-                calendarContent: 'bg-[#212121] text-white',
-                day: 'hover:bg-gray-700 data-[selected=true]:bg-gray-600 text-white',
-                button: 'text-white hover:bg-gray-700',
-              }}
-            />
-            <div className="flex gap-2 mt-1">
-              <button
-                className={`flex-1 px-3 py-2 text-sm text-white rounded ${
-                  form.title && form.users.length && form.dateRange
-                    ? 'bg-[#065F46] hover:bg-[#047857]'
-                    : 'bg-gray-600 cursor-not-allowed'
-                }`}
-                disabled={!form.title || !form.users.length || !form.dateRange}
-                onClick={() => handleAddTask({ form, setForm, setTaskData, setIsFormVisible })}
-              >
-                + Add Task
-              </button>
-              <button
-                className="flex-1 px-3 py-2 text-sm text-white bg-gray-600 rounded hover:bg-gray-700"
-                onClick={() => setIsFormVisible(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+          ))
         )}
-
-        <div className="flex-1 pr-1 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-[#212121]">
-          {tasks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-gray-400">
-              <p className="text-sm">No tasks here yet</p>
-              {isAddTaskAllowed && (
-                <button
-                  className="mt-2 text-xs text-green-500 hover:text-green-600"
-                  onClick={() => setIsFormVisible(true)}
-                  aria-label="Add first task"
-                >
-                  + Add your first task
-                </button>
-              )}
-            </div>
-          ) : (
-            tasks.map((task) => (
-              <TaskCard key={task.id} task={task} setTaskData={setTaskData} members={members} />
-            ))
-          )}
-        </div>
       </div>
-    );
-  }
-);
+    </div>
+  );
+};
 
-// KanbanBoard Component
 const KanbanBoard: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
@@ -614,26 +603,24 @@ const KanbanBoard: React.FC = () => {
     Finished: [],
   });
   const [isFormVisible, setIsFormVisible] = useState(false);
-  const [form, setForm] = useState<FormState>({
+  const [form, setForm] = useState({
     title: '',
     description: '',
-    users: [],
+    users: [] as User[],
     dateRange: { start: parseDate('2025-06-20'), end: parseDate('2025-06-27') },
   });
 
   useEffect(() => {
-    // Initialize task data
     const initialTaskData: Record<string, Task[]> = {
       'To Do': [],
       'In Progress': [],
       Finished: [],
     };
-    mockTasks.forEach((task) => {
+    mockTasks.forEach(task => {
       initialTaskData[task.status].push(task);
     });
     setTaskData(initialTaskData);
 
-    // Handle responsive layout
     const handleResize = () => {
       const width = window.innerWidth;
       setIsMobile(width < 640);
@@ -644,71 +631,71 @@ const KanbanBoard: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handleAddTask = useCallback(
-    ({
-      form,
-      setForm,
-      setTaskData,
-      setIsFormVisible,
-    }: {
-      form: FormState;
-      setForm: React.Dispatch<React.SetStateAction<FormState>>;
-      setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
-      setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
-    }) => {
-      if (!form.title || !form.users.length || !form.dateRange) {
-        alert('Please fill all required fields');
-        return;
-      }
+  const handleAddTask = ({
+    form,
+    setForm,
+    setTaskData,
+    setIsFormVisible,
+  }: {
+    form: any;
+    setForm: React.Dispatch<React.SetStateAction<any>>;
+    setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
+    setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  }) => {
+    if (!form.title || !form.users.length || !form.dateRange) {
+      alert('Please fill all required fields');
+      return;
+    }
 
-      const newTask: Task = {
-        id: crypto.randomUUID(), // More reliable than Math.random
-        name: form.title,
-        description: form.description,
-        status: 'To Do',
-        users: form.users.map((user) => ({ id: user.id })),
-        startDate: form.dateRange.start.toString(),
-        endDate: form.dateRange.end.toString(),
-        teamId: 'team1',
-      };
+    const newTask: Task = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: form.title,
+      description: form.description,
+      status: 'To Do',
+      users: form.users.map((user: User) => ({ id: user.id })),
+      startDate: form.dateRange.start.toString(),
+      endDate: form.dateRange.end.toString(),
+      teamId: 'team1',
+    };
 
-      setTaskData((currentTasks) => ({
-        ...currentTasks,
-        'To Do': [...currentTasks['To Do'], newTask],
-      }));
+    setTaskData(prev => ({
+      ...prev,
+      'To Do': [...prev['To Do'], newTask],
+    }));
 
-      setForm({
-        title: '',
-        description: '',
-        users: [],
-        dateRange: {
-          start: parseDate('2025-06-20'),
-          end: parseDate('2025-06-27'),
-        },
+    setForm({
+      title: '',
+      description: '',
+      users: [],
+      dateRange: {
+        start: parseDate('2025-06-20'),
+        end: parseDate('2025-06-27'),
+      },
+    });
+    setIsFormVisible(false);
+  };
+
+  const handleDrop = (item: Task, newColumn: string) => {
+    setTaskData(prev => {
+      const newState = { ...prev };
+      Object.keys(newState).forEach(col => {
+        newState[col] = newState[col].filter(t => t.id !== item.id);
       });
-      setIsFormVisible(false);
-    },
-    []
-  );
+      newState[newColumn] = [
+        ...newState[newColumn],
+        { ...item, status: newColumn },
+      ];
+      return newState;
+    });
+  };
 
-  const handleDrop = useCallback(
-    (droppedTask: Task, newColumn: string) => {
-      setTaskData((currentTasks) => {
-        const updatedTasks = { ...currentTasks };
-        Object.keys(updatedTasks).forEach((column) => {
-          updatedTasks[column] = updatedTasks[column].filter((t) => t.id !== droppedTask.id);
-        });
-        updatedTasks[newColumn] = [...updatedTasks[newColumn], { ...droppedTask, status: newColumn }];
-        return updatedTasks;
-      });
-    },
-    []
-  );
-
-  const columns = ['To Do', 'In Progress', 'Finished'] as const;
+  const columns = ['To Do', 'In Progress', 'Finished'];
 
   return (
-    <DndProvider backend={isMobile ? TouchBackend : HTML5Backend} options={isMobile ? { enableMouseEvents: true } : undefined}>
+    <DndProvider
+      backend={isMobile ? TouchBackend : HTML5Backend}
+      options={isMobile ? { enableMouseEvents: true } : undefined}
+    >
       <div className="flex flex-col w-full h-full gap-4 p-4 bg-[#1A1A1A] rounded-lg min-w-0 overflow-x-hidden">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -716,9 +703,8 @@ const KanbanBoard: React.FC = () => {
             <p className="text-sm text-gray-400">Kanban task management board</p>
           </div>
           <button
-            className="px-4 py-2 text-sm font-medium text-white bg-[#065F46] rounded-md hover:bg-[#047857]"
+            className="px-4 py-2 text-sm font-medium text-white bg-[var(--color-primary)] rounded-md hover:bg-[var(--color-primaryShade)]"
             onClick={() => setIsFormVisible(true)}
-            aria-label="Add New Task"
           >
             + New Task
           </button>
@@ -726,7 +712,7 @@ const KanbanBoard: React.FC = () => {
 
         {isMobile ? (
           <div className="grid grid-cols-1 gap-4 w-full min-w-0">
-            {columns.map((col) => (
+            {columns.map(col => (
               <Column
                 key={col}
                 title={col}
@@ -789,7 +775,7 @@ const KanbanBoard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4 w-full min-w-0">
-            {columns.map((col) => (
+            {columns.map(col => (
               <Column
                 key={col}
                 title={col}
