@@ -488,7 +488,6 @@ const Column: React.FC<{
                 'flex items-center justify-center gap-2 overflow-x-auto scrollbar-hide',
               listbox: 'bg-[#212121] text-white',
               popoverContent: 'bg-[#212121] border-gray-600',
-              item: 'text-white bg-[#212121] data-[hover=true]:bg-[#212121] data-[selected=true]:bg-gray-600',
             }}
             items={members}
             label="Assigned to"
@@ -547,7 +546,9 @@ const Column: React.FC<{
             aria-label="Task Date Range"
             label="Task Date Range"
             value={form.dateRange}
-            onChange={(value) => setForm({ ...form, dateRange: value })}
+            onChange={(value) => {
+              if (value) setForm({ ...form, dateRange: value });
+            }}
             className="bg-[#212121] text-white border-gray-600"
           />
           <div className="flex gap-2 mt-1">
