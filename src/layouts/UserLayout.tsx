@@ -1,71 +1,97 @@
-import { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import {useState, useEffect} from 'react';
+import {Outlet} from 'react-router-dom';
 import UserNavigation from '../components/common/UserNavigation';
 import ProfileCard from '../components/common/ProfileCard';
 import ChatBox from '../components/common/ChatBox';
-import { getCurrentUser } from '../services/userService';
+import {getCurrentUser} from '../services/userService';
 
 
-// Interface for user data passed to ChatBox
 interface ChatBoxUser {
-  _id: string;
-  userId: string;
-  email: string;
-  fullName: string;
+    _id: string;
+    userId: string;
+    email: string;
+    fullName: string;
+}
+
+export interface ProfileCardUser {
+    _id: string;
+    userId: string;
+    email: string;
+    fullName: string;
+    jobRole: string;
+    university: string;
+    position: string;
+    teamId: string | null;
+    isTeamLeader: boolean;
+    isDeleted: boolean;
+    profilePic: string | null;
+    contactNumber: string;
+    userRole: string;
 }
 
 const UserLayout = () => {
-  const [user, setUser] = useState<ChatBoxUser | null>(null);
-  const [teamId, setTeamId] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+    const [profileUser, setProfileUser] = useState<ProfileCardUser | null>(null);
+    const [chatUser, setChatUser] = useState<ChatBoxUser | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const userData = await getCurrentUser();
-        setUser({
-          _id: userData._id,
-          userId: userData.userId,
-          email: userData.email,
-          fullName: userData.fullName || 'User', // Default if fullName is undefined
-        });
-        setTeamId(userData.teamId); // teamId is optional in User schema
-      } catch (err) {
-        setError('Failed to load user profile.');
-        console.error('Error fetching user:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    useEffect(() => {
+        const fetchUser = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const userData = await getCurrentUser();
 
-    fetchUser();
-  }, []);
+                setProfileUser({
+                    _id: userData._id,
+                    userId: userData.userId,
+                    email: userData.email,
+                    fullName: userData.fullName || "User",
+                    jobRole: userData.jobRole || "N/A",
+                    university: userData.university || "N/A",
+                    position: userData.position || "N/A",
+                    teamId: userData.teamId || null,
+                    isTeamLeader: userData.isTeamLeader || false,
+                    isDeleted: userData.isDeleted || false,
+                    profilePic: userData.profilePic || null,
+                    contactNumber: userData.contactNumber || "N/A",
+                    userRole: userData.userRole || "User",
+                });
 
-  if (loading) {
-    return <div>Loading user profile...</div>;
-  }
+                setChatUser({
+                    _id: userData._id,
+                    userId: userData.userId,
+                    email: userData.email,
+                    fullName: userData.fullName || "User",
+                });
+            } catch (err) {
+                setError("Failed to load user profile.");
+                console.error("Error fetching user:", err);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-  if (error || !user) {
-    return <div>{error || 'User not found.'}</div>;
-  }
+        fetchUser();
+    }, []);
 
-  return (
-    <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-center gap-4 py-4">
-      <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
-        <ProfileCard />
-        <ChatBox currentUser={user} teamId={teamId} />
-      </div>
-      <div className="w-3/4 h-full flex flex-col justify-center items-start gap-4">
-        <UserNavigation />
-        <div className="w-full grow flex justify-center items-center overflow-y-auto">
-          <Outlet />
+    if (loading) return <div>Loading user profile...</div>;
+    if (error || !profileUser || !chatUser) return <div>{error || "User not found."}</div>;
+
+    return (
+        <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-center gap-4 py-4">
+            <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
+                <ProfileCard user={profileUser} />
+                <ChatBox currentUser={chatUser} teamId={profileUser.teamId || undefined} />
+            </div>
+            <div className="w-3/4 h-full flex flex-col justify-center items-start gap-4">
+                <UserNavigation />
+                <div className="w-full grow flex justify-center items-center overflow-y-auto">
+                    <Outlet />
+                </div>
+            </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
 export default UserLayout;
