@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, FC } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import type { FC } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Spinner } from '@heroui/react';
 import ChatMethodDropdown from '../ChatMethodDropdown.tsx';
@@ -7,7 +8,7 @@ import {
   getAdminChat,
   getMessagesByChat,
   sendMessage,
-} from '../../services/chatServices.ts'; // Adjust path
+} from '../../services/chatServices.ts'; 
 import axios from 'axios';
 
 interface Sender {
@@ -117,7 +118,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       setNoAdminMessage(null);
 
       try {
-        // Fetch admin chat and messages
         try {
           const adminChat = await getAdminChat(currentUser._id);
           setAdminChatId(adminChat._id);
@@ -128,11 +128,11 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setNoAdminMessage('No messages on admin side');
             setAdminMessages([]);
           } else {
-            throw err; // Rethrow other errors
+            throw err;
           }
         }
 
-        // Handle team chat based on teamId
+
         if (!teamId) {
           setNoTeamMessage('You are not in any team');
           setTeamMessages([]);
@@ -147,7 +147,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
               setNoTeamMessage('No messages on team side');
               setTeamMessages([]);
             } else {
-              throw err; // Rethrow other errors
+              throw err; 
             }
           }
         }
