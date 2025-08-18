@@ -1,23 +1,58 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { InputOtp } from "@heroui/react";
+import {useState} from "react";
+import {useNavigate, useLocation} from "react-router-dom";
+import {InputOtp} from "@heroui/react";
 import logo from "../assets/logo.svg";
+import {authService} from "../services/authService";
 
 export const VerifyOtpCard = () => {
     const [otp, setOtp] = useState("");
-    const navigate = useNavigate();
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = (e: { preventDefault: () => void; }) => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const email = location.state?.email;
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        navigate("/auth/reset-password");
+
+        if (!email) {
+            setError("Missing email. Please go back and enter your email again.");
+            return;
+        }
+
+        const trimmedOtp = otp.trim();
+        if (trimmedOtp.length !== 6) {
+            setError("Please enter the full 6-digit OTP.");
+            return;
+        }
+
+        setLoading(true);
+        setError(null);
+
+        try {
+            const res = await authService.verifyResetCode(email, trimmedOtp);
+            console.log("Verify OTP result:", res);
+
+            if (res.message === "Code verified successfully") {
+                navigate("/auth/reset-password", {state: {email, otp: trimmedOtp}});
+            } else {
+                setError("Invalid OTP. Please try again.");
+            }
+        } catch (err: any) {
+            console.error("Verify OTP error:", err);
+            setError(err.response?.data?.message || "Verification failed");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
-        <div className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
-
+        <div
+            className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
             {/* Logo & Header */}
             <div className="flex flex-col items-center">
-                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2" />
+                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2"/>
                 <h1 className="text-3xl font-bold tracking-wide text-white">Verify OTP</h1>
                 <p className="text-gray2 text-sm text-center mt-2">
                     Enter the 6-digit OTP sent to your email to reset your password.
@@ -27,30 +62,29 @@ export const VerifyOtpCard = () => {
             <div className="w-full border-b border-stroke opacity-40"></div>
 
             <form className="w-full flex flex-col gap-5" onSubmit={handleSubmit}>
-
                 <div className="flex justify-center">
                     <InputOtp
                         length={6}
                         variant="bordered"
                         value={otp}
-                        onChange={(e: React.FormEvent<HTMLDivElement>) => {
-                            const target = e.currentTarget as HTMLDivElement & { value: string };
-                            setOtp(target.value);
-                        }}
+                        onValueChange={(value: string) => setOtp(value)}
                     />
                 </div>
 
+                {error && <p className="text-red-500 text-sm">{error}</p>}
+
                 <button
                     type="submit"
-                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                    disabled={loading}
+                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
                 >
-                    Verify OTP
+                    {loading ? "Verifying..." : "Verify OTP"}
                 </button>
             </form>
 
             <button
                 type="button"
-                onClick={() => navigate("/auth/verify-otp")}
+                onClick={() => navigate("/auth/login")}
                 className="mt-4 text-sm text-primary hover:underline"
             >
                 Back to Login
