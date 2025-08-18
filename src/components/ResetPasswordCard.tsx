@@ -1,32 +1,64 @@
-import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import {useState, useEffect} from "react";
+import {Eye, EyeOff} from "lucide-react";
+import {useNavigate, useLocation} from "react-router-dom";
 import logo from "../assets/logo.svg";
+import {authService} from "../services/authService";
 
 export const ResetPasswordCard = () => {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const navigate = useNavigate();
+    const location = useLocation();
+    const email = location.state?.email;
+    const otp = location.state?.otp;
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    useEffect(() => {
+        if (!email || !otp) {
+            setError("Missing verification details. Please restart the forgot password flow.");
+        }
+    }, [email, otp]);
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+
+        if (!email || !otp) return;
         if (password !== confirmPassword) {
-            alert("Passwords do not match!");
+            setError("Passwords do not match!");
             return;
         }
-        console.log("Password reset successfully:", password);
-        navigate("/auth/login");
+
+        setLoading(true);
+        setError(null);
+
+        try {
+            const res = await authService.resetPassword(email, otp, password);
+            console.log("Reset password result:", res);
+
+            if (res.message === "Password reset successfully") {
+                navigate("/auth/login");
+            } else {
+                setError(res.message || "Failed to reset password. Please try again.");
+            }
+        } catch (err: any) {
+            console.error("Reset password error:", err);
+            setError(err.response?.data?.message || "Failed to reset password. Please try again.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
-        <div className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
+        <div
+            className="w-full max-w-md bg-background2 rounded-[16px] border border-stroke shadow-lg p-8 flex flex-col items-center gap-6 animate-fadeIn">
 
             {/* Logo & Header */}
             <div className="flex flex-col items-center">
-                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2" />
+                <img src={logo} alt="Residue TMS Logo" className="w-20 h-20 mb-2"/>
                 <h1 className="text-3xl font-bold tracking-wide text-white">Reset Password</h1>
                 <p className="text-gray2 text-sm text-center mt-2">
                     Enter a new password to secure your account.
@@ -54,7 +86,7 @@ export const ResetPasswordCard = () => {
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray2 hover:text-white"
                         >
-                            {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            {showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
                         </button>
                     </div>
                 </div>
@@ -76,16 +108,19 @@ export const ResetPasswordCard = () => {
                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray2 hover:text-white"
                         >
-                            {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                            {showConfirmPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
                         </button>
                     </div>
                 </div>
 
+                {error && <p className="text-red-500 text-sm">{error}</p>}
+
                 <button
                     type="submit"
-                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200"
+                    disabled={loading}
+                    className="w-full py-3 rounded-lg bg-primary hover:bg-primaryShade text-white font-semibold shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
                 >
-                    Reset Password
+                    {loading ? "Resetting..." : "Reset Password"}
                 </button>
             </form>
 
