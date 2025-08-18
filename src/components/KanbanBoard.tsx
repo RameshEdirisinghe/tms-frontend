@@ -138,7 +138,7 @@ const KanbanBoard: React.FC = () => {
   }, []);
 
   const handleAddTask = () => {
-    if (!form.title || !form.users.length || !form.dateRange) {
+    if (!form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end) {
       alert('Please fill all required fields');
       return;
     }
