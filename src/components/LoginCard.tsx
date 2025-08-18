@@ -22,7 +22,7 @@ export const LoginCard = () => {
             if (res.user.role === "SuperAdmin") {
                 navigate("/admin");
             } else {
-                navigate("/home");
+                navigate("/user");
             }
         } catch (err: any) {
             console.error("Login error:", err.response?.data?.message || err.message);
