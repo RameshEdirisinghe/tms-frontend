@@ -1,5 +1,5 @@
 // File: src/pages/user/Dashboard.tsx
-// import { teamAvatars } from '../../components/common/ProfileCard'; Import only teamAvatars
+// import { teamAvatars } from '../../components/common/ProfileCard'; // Import only teamAvatars
 import React, { useEffect, useState } from 'react';
 import ActivityGrid from '../../components/ActivityGrid';
 import KanbanBoard from '../../components/KanbanBoard';
