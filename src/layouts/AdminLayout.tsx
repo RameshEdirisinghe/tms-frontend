@@ -1,20 +1,17 @@
 import { Outlet } from 'react-router-dom'
-import Navigation from '../components/common/Navigation'
+import AdminNavigation from '../components/common/AdminNavigation'
 
-const AdminLayout = () => {
+const UserLayout = () => {
   return (
     <div className='w-full max-w-[1440px] h-screen flex flex-row justify-center items-center gap-4 py-4'>
-        <div className='w-1/4 h-full bg-background2 rounded-[16px] border-1 border-stroke'>
-
+        <div className='w-1/8 h-full flex flex-col justify-start items-center gap-4'>
+          <AdminNavigation/>
         </div>
-        <div className='w-3/4 h-full flex flex-col justify-center items-start gap-4'>
-            <Navigation/>
-            <div className='w-full grow flex justify-center items-center bg-background2 rounded-[16px] border-1 border-stroke !text-white'>
-                <Outlet/>
-            </div>
+        <div className='w-7/8 h-full grow flex justify-center items-center overflow-y-auto'>
+          <Outlet/>
         </div>
     </div>
   )
 }
 
-export default AdminLayout
+export default UserLayout

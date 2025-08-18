@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router-dom'
-import Navigation from '../components/common/Navigation'
+import UserNavigation from '../components/common/UserNavigation'
 import ProfileCard from '../components/common/ProfileCard'
 import ChatBox from '../components/common/ChatBox'
 
@@ -11,7 +11,7 @@ const UserLayout = () => {
             <ChatBox/>
         </div>
         <div className='w-3/4 h-full flex flex-col justify-center items-start gap-4'>
-            <Navigation/>
+            <UserNavigation/>
             <div className='w-full grow flex justify-center items-center overflow-y-auto'>
                 <Outlet/>
             </div>
