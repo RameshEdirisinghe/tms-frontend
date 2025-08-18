@@ -50,8 +50,11 @@ export const LoginCard = () => {
         try {
             const res = await authService.login({email, password});
 
-            if (res.user.role === "SuperAdmin") navigate("/admin");
-            else navigate("/home");
+            if (res.user.role === "SuperAdmin") {
+                navigate("/admin");
+            } else {
+                navigate("/user");
+            }
         } catch (err: any) {
             console.error("Login error:", err.response?.data?.message || err.message);
             setGeneralError(err.response?.data?.message || "Login failed. Check your credentials.");
