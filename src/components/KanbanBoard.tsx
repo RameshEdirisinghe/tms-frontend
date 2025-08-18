@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { TouchBackend } from 'react-dnd-touch-backend';
@@ -19,8 +19,7 @@ import { useDateFormatter } from '@react-aria/i18n';
 import { Pencil, Trash, MoreVertical } from 'lucide-react';
 import { teamAvatars } from './common/ProfileCard';
 
-const ItemType = { CARD: 'card' };
-
+// Define types for our data structures
 interface User {
   id: number;
   fullName: string;
@@ -40,6 +39,12 @@ interface Task {
   teamId: string;
 }
 
+// Constants
+const ItemType = { CARD: 'card' };
+const COLUMNS = ['To Do', 'In Progress', 'Finished'] as const;
+type ColumnType = typeof COLUMNS[number];
+
+// Mock data
 const mockUsers: User[] = teamAvatars.map((avatar, index) => ({
   id: index + 1,
   fullName: `User ${index + 1}`,
@@ -101,18 +106,28 @@ const mockTasks: Task[] = [
   },
 ];
 
-interface TaskCardProps {
-  task: Task;
-  setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
-  members: User[];
+// Form state interface
+interface TaskFormState {
+  title: string;
+  description: string;
+  users: User[];
+  dateRange: {
+    start: ReturnType<typeof parseDate>;
+    end: ReturnType<typeof parseDate>;
+  };
 }
 
-const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
+// TaskCard component
+const TaskCard: React.FC<{
+  task: Task;
+  setTaskData: React.Dispatch<React.SetStateAction<Record<ColumnType, Task[]>>>;
+  members: User[];
+}> = ({ task, setTaskData, members }) => {
   const [{ isDragging }, drag] = useDrag(
     () => ({
       type: ItemType.CARD,
       item: { ...task },
-      collect: monitor => ({
+      collect: (monitor) => ({
         isDragging: monitor.isDragging(),
       }),
     }),
@@ -120,11 +135,11 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
   );
 
   const [isEditing, setIsEditing] = useState(false);
-  const [editForm, setEditForm] = useState({
+  const [editForm, setEditForm] = useState<TaskFormState>({
     title: task.name,
     description: task.description,
     users: task.users
-      .map(u => members.find(m => m.id === u.id))
+      .map((u) => members.find((m) => m.id === u.id))
       .filter(Boolean) as User[],
     dateRange: {
       start: parseDate(task.startDate),
@@ -133,9 +148,11 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
   });
 
   const formatter = useDateFormatter({ dateStyle: 'medium' });
+  const dragRef = useRef<HTMLDivElement>(null);
+  drag(dragRef);
 
   const getUserDetails = (userId: number): User =>
-    members.find(member => member.id === userId) || {
+    members.find((member) => member.id === userId) || {
       id: userId,
       username: 'Unknown',
       fullName: 'Unknown User',
@@ -149,16 +166,16 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
       return;
     }
 
-    setTaskData(prev => {
+    setTaskData((prev) => {
       const newState = { ...prev };
       for (const col in newState) {
-        newState[col] = newState[col].map(t =>
+        newState[col as ColumnType] = newState[col as ColumnType].map((t) =>
           t.id === task.id
             ? {
                 ...t,
                 name: editForm.title,
                 description: editForm.description,
-                users: editForm.users.map(u => ({ id: u.id })),
+                users: editForm.users.map((u) => ({ id: u.id })),
                 startDate: editForm.dateRange.start.toString(),
                 endDate: editForm.dateRange.end.toString(),
               }
@@ -173,17 +190,16 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
   const handleDeleteTask = () => {
     if (!confirm('Are you sure you want to delete this task?')) return;
 
-    setTaskData(prev => {
+    setTaskData((prev) => {
       const newState = { ...prev };
       for (const col in newState) {
-        newState[col] = newState[col].filter(t => t.id !== task.id);
+        newState[col as ColumnType] = newState[col as ColumnType].filter(
+          (t) => t.id !== task.id
+        );
       }
       return newState;
     });
   };
-
-  const dragRef = React.useRef<HTMLDivElement>(null);
-  drag(dragRef);
 
   return (
     <div
@@ -200,13 +216,13 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
             placeholder="Task Name"
             type="text"
             value={editForm.title}
-            onChange={e => setEditForm({ ...editForm, title: e.target.value })}
+            onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
           />
           <textarea
             className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white min-h-[80px]"
             placeholder="Description"
             value={editForm.description}
-            onChange={e =>
+            onChange={(e) =>
               setEditForm({ ...editForm, description: e.target.value })
             }
           />
@@ -221,13 +237,13 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
             }}
             items={members}
             label="Assigned to"
-            selectedKeys={new Set(editForm.users.map(u => u.id.toString()))}
-            renderValue={items => {
+            selectedKeys={new Set(editForm.users.map((u) => u.id.toString()))}
+            renderValue={(items) => {
               const visibleItems = items.slice(0, 1);
               const remainingItemsCount = items.length - visibleItems.length;
               return (
                 <div className="flex items-center justify-center w-full gap-2">
-                  {visibleItems.map(item => {
+                  {visibleItems.map((item) => {
                     const user = item.data;
                     if (!user) return null;
                     return (
@@ -248,14 +264,14 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
               );
             }}
             selectionMode="multiple"
-            onSelectionChange={keys => {
+            onSelectionChange={(keys) => {
               const selectedUsers = Array.from(keys)
-                .map(k => members.find(u => u.id === Number(k)))
+                .map((k) => members.find((u) => u.id === Number(k)))
                 .filter(Boolean) as User[];
-              setEditForm(prev => ({ ...prev, users: selectedUsers }));
+              setEditForm((prev) => ({ ...prev, users: selectedUsers }));
             }}
           >
-            {user => (
+            {(user) => (
               <SelectItem key={user.id} textValue={user.fullName}>
                 <div className="flex items-center gap-2">
                   <Avatar radius="full" size="sm" src={user.avatar} />
@@ -276,19 +292,10 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
             aria-label="Task Date Range"
             label="Task Date Range"
             value={editForm.dateRange}
-            onChange={value => {
+            onChange={(value) => {
               if (value) setEditForm({ ...editForm, dateRange: value });
             }}
             className="bg-[#212121] text-white border-gray-600"
-            calendarClassName="bg-[#212121] text-white border-gray-600"
-            dayClassName={() =>
-              `hover:bg-gray-700 data-[selected]:bg-gray-600 data-[hovered]:bg-gray-700 text-white`
-            }
-            headerClassName="bg-[#212121] text-white"
-            inputClassName="bg-[#212121] text-white border-gray-600 placeholder-gray-400"
-            nextButtonClassName="text-white hover:bg-gray-700"
-            prevButtonClassName="text-white hover:bg-gray-700"
-            monthYearButtonClassName="text-white hover:bg-gray-700"
           />
           <div className="flex gap-2 mt-1">
             <button
@@ -355,7 +362,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
           {task.users.length > 0 && (
             <div className="flex items-center justify-end mt-3 space-x-2">
               <AvatarGroup isBordered max={3} className="flex flex-wrap gap-2">
-                {task.users.map(user => {
+                {task.users.map((user) => {
                   const userDetails = getUserDetails(user.id);
                   return (
                     <Tooltip
@@ -386,21 +393,25 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
   );
 };
 
-interface ColumnProps {
-  title: string;
+// Column component
+const Column: React.FC<{
+  title: ColumnType;
   tasks: Task[];
-  onDrop: (item: Task, newColumn: string) => void;
-  handleAddTask: (params: any) => void;
-  form: any;
-  setForm: React.Dispatch<React.SetStateAction<any>>;
+  onDrop: (item: Task, newColumn: ColumnType) => void;
+  handleAddTask: (params: {
+    form: TaskFormState;
+    setForm: React.Dispatch<React.SetStateAction<TaskFormState>>;
+    setTaskData: React.Dispatch<React.SetStateAction<Record<ColumnType, Task[]>>>;
+    setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  }) => void;
+  form: TaskFormState;
+  setForm: React.Dispatch<React.SetStateAction<TaskFormState>>;
   isAddTaskAllowed?: boolean;
   isFormVisible: boolean;
   setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
   members: User[];
-  setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
-}
-
-const Column: React.FC<ColumnProps> = ({
+  setTaskData: React.Dispatch<React.SetStateAction<Record<ColumnType, Task[]>>>;
+}> = ({
   title,
   tasks = [],
   onDrop,
@@ -417,7 +428,7 @@ const Column: React.FC<ColumnProps> = ({
     () => ({
       accept: ItemType.CARD,
       drop: (item: Task) => onDrop(item, title),
-      collect: monitor => ({
+      collect: (monitor) => ({
         isOver: monitor.isOver(),
       }),
     }),
@@ -461,13 +472,13 @@ const Column: React.FC<ColumnProps> = ({
             placeholder="Task Name"
             type="text"
             value={form.title}
-            onChange={e => setForm({ ...form, title: e.target.value })}
+            onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
           <textarea
             className="w-full p-2 text-sm border border-gray-600 rounded bg-[#212121] text-white min-h-[80px]"
             placeholder="Description"
             value={form.description}
-            onChange={e => setForm({ ...form, description: e.target.value })}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
           <Select
             classNames={{
@@ -481,13 +492,13 @@ const Column: React.FC<ColumnProps> = ({
             }}
             items={members}
             label="Assigned to"
-            selectedKeys={new Set(form.users.map((u: User) => u.id.toString()))}
-            renderValue={items => {
+            selectedKeys={new Set(form.users.map((u) => u.id.toString()))}
+            renderValue={(items) => {
               const visibleItems = items.slice(0, 1);
               const remainingItemsCount = items.length - visibleItems.length;
               return (
                 <div className="flex items-center justify-center w-full gap-2">
-                  {visibleItems.map(item => {
+                  {visibleItems.map((item) => {
                     const user = item.data;
                     if (!user) return null;
                     return (
@@ -508,14 +519,14 @@ const Column: React.FC<ColumnProps> = ({
               );
             }}
             selectionMode="multiple"
-            onSelectionChange={keys => {
+            onSelectionChange={(keys) => {
               const selectedUsers = Array.from(keys)
-                .map(k => members.find(u => u.id === Number(k)))
+                .map((k) => members.find((u) => u.id === Number(k)))
                 .filter(Boolean) as User[];
-              setForm(prev => ({ ...prev, users: selectedUsers }));
+              setForm((prev) => ({ ...prev, users: selectedUsers }));
             }}
           >
-            {user => (
+            {(user) => (
               <SelectItem key={user.id} textValue={user.fullName}>
                 <div className="flex items-center gap-2">
                   <Avatar radius="full" size="sm" src={user.avatar} />
@@ -536,11 +547,8 @@ const Column: React.FC<ColumnProps> = ({
             aria-label="Task Date Range"
             label="Task Date Range"
             value={form.dateRange}
-            onChange={value => setForm({ ...form, dateRange: value })}
-            className="dark"
-            classNames={{
-              inputWrapper: 'bg-background2',
-            }}
+            onChange={(value) => setForm({ ...form, dateRange: value })}
+            className="bg-[#212121] text-white border-gray-600"
           />
           <div className="flex gap-2 mt-1">
             <button
@@ -580,7 +588,7 @@ const Column: React.FC<ColumnProps> = ({
             )}
           </div>
         ) : (
-          tasks.map(task => (
+          tasks.map((task) => (
             <TaskCard
               key={task.id}
               task={task}
@@ -594,33 +602,39 @@ const Column: React.FC<ColumnProps> = ({
   );
 };
 
+// Main KanbanBoard component
 const KanbanBoard: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
-  const [taskData, setTaskData] = useState<Record<string, Task[]>>({
+  const [taskData, setTaskData] = useState<Record<ColumnType, Task[]>>({
     'To Do': [],
     'In Progress': [],
-    Finished: [],
+    'Finished': [],
   });
   const [isFormVisible, setIsFormVisible] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<TaskFormState>({
     title: '',
     description: '',
-    users: [] as User[],
-    dateRange: { start: parseDate('2025-06-20'), end: parseDate('2025-06-27') },
+    users: [],
+    dateRange: {
+      start: parseDate('2025-06-20'),
+      end: parseDate('2025-06-27'),
+    },
   });
 
   useEffect(() => {
-    const initialTaskData: Record<string, Task[]> = {
+    // Initialize with mock data
+    const initialTaskData: Record<ColumnType, Task[]> = {
       'To Do': [],
       'In Progress': [],
-      Finished: [],
+      'Finished': [],
     };
-    mockTasks.forEach(task => {
-      initialTaskData[task.status].push(task);
+    mockTasks.forEach((task) => {
+      initialTaskData[task.status as ColumnType].push(task);
     });
     setTaskData(initialTaskData);
 
+    // Handle responsive layout
     const handleResize = () => {
       const width = window.innerWidth;
       setIsMobile(width < 640);
@@ -637,9 +651,9 @@ const KanbanBoard: React.FC = () => {
     setTaskData,
     setIsFormVisible,
   }: {
-    form: any;
-    setForm: React.Dispatch<React.SetStateAction<any>>;
-    setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
+    form: TaskFormState;
+    setForm: React.Dispatch<React.SetStateAction<TaskFormState>>;
+    setTaskData: React.Dispatch<React.SetStateAction<Record<ColumnType, Task[]>>>;
     setIsFormVisible: React.Dispatch<React.SetStateAction<boolean>>;
   }) => {
     if (!form.title || !form.users.length || !form.dateRange) {
@@ -652,13 +666,13 @@ const KanbanBoard: React.FC = () => {
       name: form.title,
       description: form.description,
       status: 'To Do',
-      users: form.users.map((user: User) => ({ id: user.id })),
+      users: form.users.map((user) => ({ id: user.id })),
       startDate: form.dateRange.start.toString(),
       endDate: form.dateRange.end.toString(),
       teamId: 'team1',
     };
 
-    setTaskData(prev => ({
+    setTaskData((prev) => ({
       ...prev,
       'To Do': [...prev['To Do'], newTask],
     }));
@@ -675,11 +689,13 @@ const KanbanBoard: React.FC = () => {
     setIsFormVisible(false);
   };
 
-  const handleDrop = (item: Task, newColumn: string) => {
-    setTaskData(prev => {
+  const handleDrop = (item: Task, newColumn: ColumnType) => {
+    setTaskData((prev) => {
       const newState = { ...prev };
-      Object.keys(newState).forEach(col => {
-        newState[col] = newState[col].filter(t => t.id !== item.id);
+      Object.keys(newState).forEach((col) => {
+        newState[col as ColumnType] = newState[col as ColumnType].filter(
+          (t) => t.id !== item.id
+        );
       });
       newState[newColumn] = [
         ...newState[newColumn],
@@ -688,8 +704,6 @@ const KanbanBoard: React.FC = () => {
       return newState;
     });
   };
-
-  const columns = ['To Do', 'In Progress', 'Finished'];
 
   return (
     <DndProvider
@@ -712,7 +726,7 @@ const KanbanBoard: React.FC = () => {
 
         {isMobile ? (
           <div className="grid grid-cols-1 gap-4 w-full min-w-0">
-            {columns.map(col => (
+            {COLUMNS.map((col) => (
               <Column
                 key={col}
                 title={col}
@@ -775,7 +789,7 @@ const KanbanBoard: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-4 w-full min-w-0">
-            {columns.map(col => (
+            {COLUMNS.map((col) => (
               <Column
                 key={col}
                 title={col}
