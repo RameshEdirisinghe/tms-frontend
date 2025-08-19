@@ -1,4 +1,3 @@
-import React from 'react'
 import {Chip, Avatar, AvatarGroup} from "@heroui/react"
 
 const ProjectCard = () => {

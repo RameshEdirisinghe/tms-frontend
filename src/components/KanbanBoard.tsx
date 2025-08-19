@@ -125,15 +125,16 @@ const KanbanBoard: React.FC = () => {
 
     return (
         <DndProvider backend={HTML5Backend}>
-            <div className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-lg overflow-hidden">
+            <div className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-2xl border-1 border-gray3 overflow-hidden">
+
                 {/* Header */}
                 <div className="flex flex-row justify-between items-center">
                     <div>
-                        <h2 className="text-xl font-semibold text-white">Task Board</h2>
-                        <p className="text-sm text-gray-400">Kanban task management board</p>
+                        <h2 className="text-lg font-semibold text-white">Task Board</h2>
+                        <p className="text-sm text-gray2">Kanban task management board</p>
                     </div>
                     <button
-                        className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-md hover:bg-primaryShade"
+                        className="px-4 py-3 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primaryShade"
                         onClick={() => setIsFormVisible(true)}
                     >
                         + New Task
