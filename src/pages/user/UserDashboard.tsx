@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import ActivityGrid from "../../components/ActivityGrid";
+import ActivityGrid, {type Activity} from "../../components/ActivityGrid";
 import KanbanBoard, {type Task } from "../../components/KanbanBoard";
 import { getKanbanItemsByTeam } from "../../services/kanbanService.ts";
 import { getCurrentUser } from "../../services/userService.ts";
@@ -7,7 +7,7 @@ import {getPlatformScoresByUser} from "../../services/PlatformScore.ts";
 
 const UserDashboard = () => {
     const [kanbanItems, setKanbanItems] = useState<Task[]>([]);
-    const [activityData, setActivityData] = useState<[]>([]);
+    const [activityData, setActivityData] = useState<Activity[]>([]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -19,7 +19,6 @@ const UserDashboard = () => {
                     setKanbanItems(items);
                     const performance = await getPlatformScoresByUser(user._id)
                     setActivityData(performance);
-                    console.log(performance);
                 } else {
                     console.warn("User has no teamId, skipping Kanban fetch.");
                 }

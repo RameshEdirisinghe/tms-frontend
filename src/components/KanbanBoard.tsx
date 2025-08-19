@@ -146,9 +146,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
     });
 
     useEffect(() => {
-        if (kanbanItems) {
-            console.log("Kanban items from UserDashboard:", kanbanItems);
-        }
+
     }, [kanbanItems]);
 
     const [isFormVisible, setIsFormVisible] = useState(false);
