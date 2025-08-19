@@ -1,4 +1,12 @@
-import React, { useState, useEffect } from 'react';
+
+
+
+
+
+
+
+
+import React, { useState, useEffect, useRef } from 'react';
 import MessageItem from './MessageItem';
 import ChatInput from './ChatInput';
 
@@ -16,8 +24,8 @@ interface Message {
   time: string;
   sender?: string;
   delivered?: boolean;
-  edited?: boolean; // New field for tracking edited messages
-  deleted?: boolean; // New field for tracking deleted messages
+  edited?: boolean;
+  deleted?: boolean;
 }
 
 const chatData: Record<number, Message[]> = {
@@ -73,6 +81,7 @@ const chatData: Record<number, Message[]> = {
   // ... other users' messages
 };
 
+
 interface ChatContentProps {
   selectedUser: User | null;
 }
@@ -80,17 +89,29 @@ interface ChatContentProps {
 const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (selectedUser) {
       setMessages(chatData[selectedUser.id] || []);
-      // Simulate typing indicator (e.g., via WebSocket or server)
       const typingTimeout = setTimeout(() => {
         setIsTyping(false);
       }, 3000);
       return () => clearTimeout(typingTimeout);
     }
   }, [selectedUser]);
+
+  // Handle clicks outside the dropdown to close it
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleEditMessage = (messageId: number, newText: string) => {
     setMessages((prevMessages) =>
@@ -128,6 +149,37 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
     }
   };
 
+  // Placeholder functions for dropdown actions
+  const handleArchiveChat = () => {
+    if (selectedUser) {
+      console.log(`Archiving chat for user ${selectedUser.name}`);
+      // Implement archive logic (e.g., move chat to an archived state in your backend or state)
+      setIsDropdownOpen(false);
+    }
+  };
+
+  const handleMuteChat = () => {
+    if (selectedUser) {
+      console.log(`Muting notifications for user ${selectedUser.name}`);
+      // Implement mute logic (e.g., update notification settings)
+      setIsDropdownOpen(false);
+    }
+  };
+
+  const handleMarkAsRead = () => {
+    if (selectedUser) {
+      console.log(`Marking chat as read for user ${selectedUser.name}`);
+      // Implement mark as read logic (e.g., update message read status)
+      setIsDropdownOpen(false);
+    }
+  };
+
+  const handleMarkAllAsUnread = () => {
+    console.log('Marking all chats/messages as unread');
+    // Implement mark all as unread logic (e.g., update all chats/messages status)
+    setIsDropdownOpen(false);
+  };
+
   if (!selectedUser) {
     return (
       <div className='w-[70%] h-full flex flex-col items-center justify-center bg-[var(--color-background2)]'>
@@ -157,11 +209,44 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
               <path d='M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/>
             </svg>
           </button>
-          <button className='text-[var(--color-gray2)] hover:text-[var(--color-primary)]'>
-            <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 24 24'>
-              <path d='M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/>
-            </svg>
-          </button>
+          <div className='relative' ref={dropdownRef}>
+            <button
+              className='text-[var(--color-gray2)] hover:text-[var(--color-primary)]'
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            >
+              <svg className='w-5 h-5' fill='currentColor' viewBox='0 0 24 24'>
+                <path d='M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/>
+              </svg>
+            </button>
+            {isDropdownOpen && (
+              <div className='absolute right-0 mt-1 w-40 bg-[var(--color-background3)] border border-[var(--color-stroke)] rounded-lg shadow-lg z-5'>
+                <button
+                  className='w-full text-left px-4 py-2 text-sm text-[var(--color-white)] hover:bg-[var(--color-primary)] hover:text-[var(--color-white)]'
+                  onClick={handleArchiveChat}
+                >
+                  Archive
+                </button>
+                <button
+                  className='w-full text-left px-4 py-2 text-sm  text-[var(--color-white)] hover:bg-[var(--color-primary)] hover:text-[var(--color-white)]'
+                  onClick={handleMuteChat}
+                >
+                  Mute
+                </button>
+                <button
+                  className='w-full text-left px-4 py-2 text-sm text-[var(--color-white)] hover:bg-[var(--color-primary)] hover:text-[var(--color-white)]'
+                  onClick={handleMarkAsRead}
+                >
+                  Mark as Read
+                </button>
+                <button
+                  className='w-full text-left px-4 py-2 text-sm text-[var(--color-white)] hover:bg-[var(--color-primary)] hover:text-[var(--color-white)]'
+                  onClick={handleMarkAllAsUnread}
+                >
+                  All Unmarked
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <div className='flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--color-background2)]'>
