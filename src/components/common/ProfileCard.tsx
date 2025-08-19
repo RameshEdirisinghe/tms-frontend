@@ -1,43 +1,119 @@
-import React from 'react'
-import {Avatar, AvatarGroup} from "@heroui/react"
+import { useEffect, useState } from "react";
+import { Avatar, AvatarGroup, Tooltip } from "@heroui/react";
+import { User } from "lucide-react";
+import type { ProfileCardUser } from "../../layouts/UserLayout";
+import { getProjectsByTeamId, type Project } from "../../services/projectService";
 
-const ProfileCard = () => {
-  return (
-    <div className='w-full h-auto rounded-[16px] bg-primary p-6 gap-4 flex flex-col justify-start items-start'>
-        <div className='w-full h-auto flex flex-row justify-start items-start gap-4 '>
-            <Avatar className='w-[55px] h-[55px] border-1 border-white' radius="sm" src="https://i.pravatar.cc/150?u=a04258114e29026708c" />
-            <div className='w-auto h-auto flex flex-col justify-start items-start gap-2'>
-                <p className='text-[22px] font-semibold text-white select-none text-center leading-5'> Jack Sparrow </p>
-                <div className='w-auto h-auto flex flex-col justify-start items-start gap-0'>
-                    <p className='text-[14px] font-regular text-white select-none text-center'> Full-Stack Developer </p>
-                    <p className='text-[14px] font-regular text-white select-none text-center'> Internship </p>
-                </div>
-            </div>
-        </div>
-        <div className='w-full h-auto flex flex-col justify-start items-start gap-2'>
-          <p className='text-[16px] font-medium text-white select-none text-center'> Team Members </p>
-          <AvatarGroup max={6}>
-            <Avatar src="https://i.pravatar.cc/150?u=a042581f4e29026024d" />
-            <Avatar src="https://i.pravatar.cc/150?u=a04258a2462d826712d" />
-            <Avatar src="https://i.pravatar.cc/150?u=a042581f4e29026704d" />
-            <Avatar src="https://i.pravatar.cc/150?u=a04258114e29026302d" />
-            <Avatar src="https://i.pravatar.cc/150?u=a04258114e29026702d" />
-            <Avatar src="https://i.pravatar.cc/150?u=a04258114e29026708c" />
-          </AvatarGroup>
-        </div>
-        <div className='w-full h-auto bg-primaryShade rounded-[16px] flex flex-col justify-start items-start gap-1 pb-6'>
-          <p className='w-full text-start text-[16px] font-normal text-white select-none p-4 border-b-1 border-primary'> 
-            Current Project 
-          </p>
-          <p className='w-full text-start text-[16px] font-semibold text-white select-none px-4 py-2'> 
-            Cloud ERP System 
-          </p>
-          <p className='w-full text-start text-[16px] font-normal text-gray1 select-none px-4 py-0'> 
-            A shorted project description will appear here
-          </p>
-        </div>
-    </div>
-  )
+interface ProfileCardProps {
+    user: ProfileCardUser;
 }
 
-export default ProfileCard
+const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
+    const [currentProject, setCurrentProject] = useState<Project | null>(null);
+    const [loadingProject, setLoadingProject] = useState(false);
+
+    useEffect(() => {
+        const fetchProject = async () => {
+            if (!user.teamId?._id) return;
+
+            setLoadingProject(true);
+            try {
+                const projects = await getProjectsByTeamId(user.teamId._id);
+                setCurrentProject(projects?.[0] || null);
+            } catch (error) {
+                console.error("Failed to fetch projects:", error);
+            } finally {
+                setLoadingProject(false);
+            }
+        };
+
+        fetchProject();
+    }, [user.teamId?._id]);
+
+    // Subcomponent: User Avatar
+    const UserAvatar = () =>
+        user.profilePic ? (
+            <Avatar
+                src={user.profilePic}
+                radius="sm"
+                className="w-[55px] h-[55px] border-1 border-white"
+            />
+        ) : (
+            <div className="w-[55px] h-[55px] border-1 border-white rounded-sm flex items-center justify-center bg-gray-500">
+                <User className="text-white" />
+            </div>
+        );
+
+    const TeamAvatars = () =>
+        user.teamId?.members?.length ? (
+            <AvatarGroup max={10} className="overflow-visible">
+                {user.teamId.members.map((member) => (
+                    <Tooltip
+                        key={member._id}
+                        content={member.fullName || "Unknown"}
+                        placement="bottom"
+                        className="bg-gray-900 text-white text-xs"
+                    >
+                        <Avatar
+                            src={member.profilePic || undefined}
+                            name={member.fullName || "Unknown"}
+                            className="cursor-pointer transition-transform duration-150 hover:scale-110"
+                        />
+                    </Tooltip>
+                ))}
+            </AvatarGroup>
+        ) : (
+            <p className="text-[14px] text-white select-none">
+                You haven't added any team members yet.
+            </p>
+        );
+
+    return (
+        <div className="w-full h-auto rounded-[16px] bg-primary p-6 flex flex-col gap-4">
+            {/* User Info */}
+            <div className="flex items-start gap-4">
+                <UserAvatar />
+                <div className="flex flex-col justify-start gap-1">
+                    <p className="text-[22px] font-semibold text-white leading-5 select-none">
+                        {user.fullName || "Unknown User"}
+                    </p>
+                    <div className="flex flex-col gap-0">
+                        <p className="text-[14px] text-white select-none">{user.jobRole || "-"}</p>
+                        <p className="text-[14px] text-white select-none">{user.position || "-"}</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Team Members */}
+            <div className="flex flex-col gap-2 w-full">
+                <p className="text-[16px] font-medium text-white select-none">Team Members</p>
+                <TeamAvatars />
+            </div>
+
+            {/* Current Project */}
+            {user.teamId && (
+                <div className="w-full bg-primaryShade rounded-[16px] flex flex-col gap-1 pb-6">
+                    <p className="w-full text-start text-[16px] font-normal text-white select-none p-4 border-b-1 border-primary">
+                        Current Project
+                    </p>
+                    {loadingProject ? (
+                        <p className="px-4 py-2 text-white">Loading project...</p>
+                    ) : currentProject ? (
+                        <>
+                            <p className="px-4 py-2 text-[16px] font-semibold text-white select-none">
+                                {currentProject.title}
+                            </p>
+                            <p className="px-4 py-0 text-[16px] font-normal text-gray1 select-none">
+                                {currentProject.description || "A short project description will appear here."}
+                            </p>
+                        </>
+                    ) : (
+                        <p className="px-4 py-2 text-white select-none">No project assigned yet.</p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default ProfileCard;

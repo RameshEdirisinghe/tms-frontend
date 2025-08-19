@@ -28,9 +28,11 @@ import AdminAnnouncements from "./pages/admin/AdminAnnouncements"
 import AdminCompany from "./pages/admin/AdminCompany"
 import AdminChats from "./pages/admin/AdminChats"
 import Employees from "./pages/admin/Employees"
-import AuthLayout from "./layouts/AuthLayout.tsx";
-import VerifyOtp from "./pages/login/VerifyOtp.tsx";
-import ResetPassword from "./pages/login/ResetPassword.tsx";
+
+import AuthLayout from "./layouts/AuthLayout.tsx"
+import VerifyOtp from "./pages/login/VerifyOtp.tsx"
+import ResetPassword from "./pages/login/ResetPassword.tsx"
+
 
 function App() {
     const router = createBrowserRouter(
