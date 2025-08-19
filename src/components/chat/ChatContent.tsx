@@ -1,6 +1,6 @@
-import React from 'react'
-import MessageItem from './MessageItem'
-import ChatInput from './ChatInput'
+import React, { useState, useEffect } from 'react';
+import MessageItem from './MessageItem';
+import ChatInput from './ChatInput';
 
 interface User {
   id: number;
@@ -16,6 +16,8 @@ interface Message {
   time: string;
   sender?: string;
   delivered?: boolean;
+  edited?: boolean; // New field for tracking edited messages
+  deleted?: boolean; // New field for tracking deleted messages
 }
 
 const chatData: Record<number, Message[]> = {
@@ -27,28 +29,48 @@ const chatData: Record<number, Message[]> = {
     { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Sarah Johnson' },
     { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'Sarah Johnson' },
   ],
+
   2: [
-    { id: 1, type: 'received', text: 'Looks good, approved!', time: '9:45 AM', sender: 'Michael Chen' },
-    { id: 2, type: 'sent', text: 'Thanks! Any feedback on the implementation?', time: '9:47 AM', delivered: true },
-    { id: 3, type: 'received', text: 'Maybe add some animations?', time: '9:50 AM', sender: 'Michael Chen' },
+    { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'Michael Chen' },
+    { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
+    { id: 3, type: 'received', text: 'Awesome, can you share the latest mockups?', time: '10:18 AM', sender: 'Michael Chen' },
+    { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
+    { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Michael Chen' },
+    { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'Michael Chen' },
   ],
   3: [
-    { id: 1, type: 'received', text: 'Need feedback on the new design', time: 'Yesterday', sender: 'Emma Wilson' },
-    { id: 2, type: 'sent', text: 'Looks great! Maybe adjust the color scheme?', time: 'Yesterday', delivered: true },
+    { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'Emma Wilson' },
+    { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
+    { id: 3, type: 'received', text: 'Awesome, can you share the latest mockups?', time: '10:18 AM', sender: 'Emma Wilson' },
+    { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
+    { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Emma Wilson' },
+    { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'Emma Wilson' },
   ],
   4: [
-    { id: 1, type: 'received', text: 'Meeting scheduled for 3 PM', time: 'Yesterday', sender: 'James Brown' },
-    { id: 2, type: 'sent', text: 'Perfect, I’ll be there.', time: 'Yesterday', delivered: true },
+    { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'James Brown' },
+    { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
+    { id: 3, type: 'received', text: 'Awesome, can you share the latest mockups?', time: '10:18 AM', sender: 'James Brown' },
+    { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
+    { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'James Brown' },
+    { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'James Brown' },
   ],
-  5: [
-    { id: 1, type: 'received', text: 'Can you share the docs?', time: '2 days ago', sender: 'Lisa Davis' },
-    { id: 2, type: 'sent', text: 'Sure, I’ll send them over now.', time: '2 days ago', delivered: true },
-    { id: 3, type: 'received', text: 'Got them, thanks!', time: '2 days ago', sender: 'Lisa Davis' },
+   5: [
+    { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'Lisa Davis' },
+    { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
+    { id: 3, type: 'received', text: 'Awesome, can you share the latest mockups?', time: '10:18 AM', sender: 'Lisa Davis' },
+    { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
+    { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Lisa Davis' },
+    { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'Lisa Davis' },
   ],
   6: [
-    { id: 1, type: 'received', text: 'Great work on the presentation!', time: '2 days ago', sender: 'Robert Taylor' },
-    { id: 2, type: 'sent', text: 'Thanks! Appreciate the feedback.', time: '2 days ago', delivered: true },
+    { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'Robert Taylor' },
+    { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
+    { id: 3, type: 'received', text: 'Awesome, can you share the latest mockups?', time: '10:18 AM', sender: 'Robert Taylor' },
+    { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
+    { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Robert Taylor' },
+    { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'Robert Taylor' },
   ],
+  // ... other users' messages
 };
 
 interface ChatContentProps {
@@ -56,6 +78,56 @@ interface ChatContentProps {
 }
 
 const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isTyping, setIsTyping] = useState(false);
+
+  useEffect(() => {
+    if (selectedUser) {
+      setMessages(chatData[selectedUser.id] || []);
+      // Simulate typing indicator (e.g., via WebSocket or server)
+      const typingTimeout = setTimeout(() => {
+        setIsTyping(false);
+      }, 3000);
+      return () => clearTimeout(typingTimeout);
+    }
+  }, [selectedUser]);
+
+  const handleEditMessage = (messageId: number, newText: string) => {
+    setMessages((prevMessages) =>
+      prevMessages.map((msg) =>
+        msg.id === messageId ? { ...msg, text: newText, edited: true } : msg
+      )
+    );
+  };
+
+  const handleDeleteMessage = (messageId: number, deleteFor: 'self' | 'everyone') => {
+    if (deleteFor === 'self') {
+      setMessages((prevMessages) =>
+        prevMessages.filter((msg) => msg.id !== messageId)
+      );
+    } else {
+      setMessages((prevMessages) =>
+        prevMessages.map((msg) =>
+          msg.id === messageId ? { ...msg, deleted: true, text: 'This message was deleted' } : msg
+        )
+      );
+    }
+  };
+
+  const handleSendMessage = (text: string) => {
+    if (selectedUser) {
+      const newMessage: Message = {
+        id: messages.length + 1,
+        type: 'sent',
+        text,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        delivered: true,
+      };
+      setMessages([...messages, newMessage]);
+      chatData[selectedUser.id] = [...(chatData[selectedUser.id] || []), newMessage];
+    }
+  };
+
   if (!selectedUser) {
     return (
       <div className='w-[70%] h-full flex flex-col items-center justify-center bg-[var(--color-background2)]'>
@@ -63,8 +135,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
       </div>
     );
   }
-
-  const messages = chatData[selectedUser.id] || [];
 
   return (
     <div className='w-[70%] h-full flex flex-col'>
@@ -103,12 +173,31 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
             time={message.time}
             delivered={message.delivered}
             sender={message.sender}
+            edited={message.edited}
+            deleted={message.deleted}
+            onEdit={(newText) => handleEditMessage(message.id, newText)}
+            onDelete={(deleteFor) => handleDeleteMessage(message.id, deleteFor)}
           />
         ))}
+        {isTyping && (
+          <div className='flex items-center gap-2'>
+            <div className='relative'>
+              <img src={selectedUser.avatar} className='w-8 h-8 rounded-full' alt={`${selectedUser.name}'s avatar`} />
+              <div className='absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[var(--color-background2)]'></div>
+            </div>
+            <div className='bg-[var(--color-background3)] rounded-[12px] p-3'>
+              <div className='flex space-x-1'>
+                <div className='w-2 h-2 bg-[var(--color-gray2)] rounded-full animate-bounce' style={{ animationDelay: '0s' }}></div>
+                <div className='w-2 h-2 bg-[var(--color-gray2)] rounded-full animate-bounce' style={{ animationDelay: '0.2s' }}></div>
+                <div className='w-2 h-2 bg-[var(--color-gray2)] rounded-full animate-bounce' style={{ animationDelay: '0.4s' }}></div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-      <ChatInput />
+      <ChatInput onSendMessage={handleSendMessage} onTyping={() => setIsTyping(true)} />
     </div>
-  )
-}
+  );
+};
 
-export default ChatContent
+export default ChatContent;
