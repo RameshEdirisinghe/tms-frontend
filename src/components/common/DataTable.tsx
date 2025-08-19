@@ -25,6 +25,8 @@ import {
 import DeleteModal from "../modals/DeleteModal"
 import ViewProjectModal from "../modals/projects/ViewProjectModal"
 import CreateEditProjectModal from "../modals/projects/CreateEditProjectModal"
+import CreateEditUserModal from "../modals/user/CreateEditUserModal"
+import ViewUserModal from "../modals/user/ViewUserModal"
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""
@@ -521,26 +523,50 @@ const DataTable = ({ tableData, tableFor }) => {
               )}
           </TableBody>
       </Table>
-      {/* const {isOpen: isDeleteModalOpen, onOpen: onDeleteModalOpen, onOpenChange: onDeleteModalOpenChange} = useDisclosure() */}
+
       <DeleteModal
         isOpen={isDeleteModalOpen}
         onOpenChange={onDeleteModalOpenChange}
         selectedItem={selectedItem}
         module={tableFor}
       />
-      <ViewProjectModal
-        isOpen={isViewModalOpen}
-        onOpenChange={onViewModalOpenChange}
-        selectedItem={selectedItem}
-        module={tableFor}
-      />
-      <CreateEditProjectModal
-        isOpen={isCreateEditModalOpen}
-        onOpenChange={onCreateEditModalOpenChange}
-        selectedItem={selectedItem}
-        module={tableFor}
-        type={modalType}
-      />
+      
+      {
+        tableFor === 'employees' ? (
+          <>
+            <CreateEditUserModal
+              isOpen={isCreateEditModalOpen}
+              onOpenChange={onCreateEditModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+              type={modalType}
+            />
+            <ViewUserModal 
+              isOpen={isViewModalOpen}
+              onOpenChange={onViewModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+            />
+          </>
+        ) : tableFor === 'projects' ? ( 
+          <>
+            <CreateEditProjectModal
+              isOpen={isCreateEditModalOpen}
+              onOpenChange={onCreateEditModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+              type={modalType}
+            />
+            <ViewProjectModal 
+              isOpen={isViewModalOpen}
+              onOpenChange={onViewModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+            />
+          </>         
+        ) : null
+      }
+
     </>
   )
 }
