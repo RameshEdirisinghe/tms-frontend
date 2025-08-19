@@ -205,28 +205,27 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
     fetchChatsAndMessages();
   }, [currentUser._id, teamId]);
 
-  // Refresh messages for the current chat every 60 seconds
+
   useEffect(() => {
     if (!currentChatId) return;
 
     const refreshMessages = async () => {
       try {
-        const backendMsgs = await getMessagesByChat(currentChatId);
-        const mappedMsgs = mapToFrontendMessages(backendMsgs, currentUser._id, currentUser);
+        const currentBackendMsgs = await getMessagesByChat(currentChatId);
+        const currentMappedMsgs = mapToFrontendMessages(currentBackendMsgs, currentUser._id, currentUser);
         const scrollPosition = scrollRef.current?.scrollTop || 0;
         const isScrolledToBottom =
           scrollRef.current &&
           scrollPosition + scrollRef.current.clientHeight >= scrollRef.current.scrollHeight - 10;
 
         if (selectedOption === 'Team') {
-          setTeamMessages(mappedMsgs);
-          setTeamUnreadCount(calculateUnreadCount(mappedMsgs, currentUser._id));
+          setTeamMessages(currentMappedMsgs);
+          setTeamUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
         } else {
-          setAdminMessages(mappedMsgs);
-          setAdminUnreadCount(calculateUnreadCount(mappedMsgs, currentUser._id));
+          setAdminMessages(currentMappedMsgs);
+          setAdminUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
         }
 
-        // Restore scroll position or scroll to bottom if user was at bottom
         if (scrollRef.current) {
           if (isScrolledToBottom) {
             scrollRef.current.scrollTo({
@@ -237,17 +236,42 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             scrollRef.current.scrollTop = scrollPosition;
           }
         }
+
+        const otherChatId = selectedOption === 'Team' ? adminChatId : teamChatId;
+        if (otherChatId) {
+          try {
+            const otherBackendMsgs = await getMessagesByChat(otherChatId);
+            const otherMappedMsgs = mapToFrontendMessages(otherBackendMsgs, currentUser._id, currentUser);
+            if (selectedOption === 'Team') {
+              setAdminUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
+            } else {
+              setTeamUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
+            }
+          } catch (err) {
+            if (axios.isAxiosError(err) && err.response?.status === 404) {
+              if (selectedOption === 'Team') {
+                setAdminUnreadCount(0);
+              } else {
+                setTeamUnreadCount(0);
+              }
+            } else {
+              console.error('Failed to refresh other chat messages:', err);
+            }
+          }
+        }
       } catch (err) {
-        console.error('Failed to refresh messages:', err);
+        console.error('Failed to refresh current chat messages:', err);
       }
     };
 
-    // Initial fetch
+
     refreshMessages();
 
+    // Set up interval to refresh every 10 seconds
     const intervalId = setInterval(refreshMessages, 10 * 1000);
+
     return () => clearInterval(intervalId);
-  }, [currentChatId, currentUser._id, selectedOption]);
+  }, [currentChatId, currentUser._id, selectedOption, adminChatId, teamChatId]);
 
   useEffect(() => {
     const markLastUnreadMessage = async () => {
@@ -258,13 +282,13 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         .reverse()
         .filter(msg => !msg.readBy.includes(currentUser._id));
 
-      const lastUnreadMessage = messagesToUpdate[0]; // Most recent unread message
+      const lastUnreadMessage = messagesToUpdate[0]; 
 
       if (lastUnreadMessage) {
         try {
           await markMessageAsRead(lastUnreadMessage._id, currentUser._id);
 
-          // Update frontend state
+
           const updatedMessages = (selectedOption === 'Team' ? teamMessages : adminMessages).map(msg =>
             msg._id === lastUnreadMessage._id
               ? { ...msg, readBy: [...msg.readBy, currentUser._id] }
@@ -296,11 +320,8 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         content: input,
         chat: currentChatId,
       };
-      console.log('Sending message with DTO:', dto); // Debugging
       const newBackendMsg = await sendMessage(dto);
-      console.log('Received new message:', newBackendMsg); // Debugging
 
-      // Construct the new message using currentUser data to ensure correct sender
       const newMsg: Message = {
         id: messages.length + 1,
         _id: newBackendMsg._id,
@@ -314,11 +335,11 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(new Date().toISOString()),
         time: formatTime(new Date().toISOString()),
-        readBy: [currentUser._id], // Assume new message is read by sender
+        readBy: [currentUser._id], 
       };
       setMessages((prev) => [...prev, newMsg]);
 
-      // Update unread counts
+
       if (selectedOption === 'Team') {
         setTeamUnreadCount(calculateUnreadCount([...teamMessages, newMsg], currentUser._id));
       } else {
