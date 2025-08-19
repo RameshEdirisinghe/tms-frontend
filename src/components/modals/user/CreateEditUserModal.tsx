@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState } from "react"
 import {
   Modal,
   ModalContent,
@@ -9,16 +9,17 @@ import {
   Input,
   Select,
   SelectItem,
-} from "@heroui/react";
-import { Formik, Form, Field, ErrorMessage } from "formik";
-import * as Yup from "yup";
-import { jobRoles, positions, userRoles } from "../../../config/selectValues";
+} from "@heroui/react"
+import { Formik, Form, Field, ErrorMessage } from "formik"
+import * as Yup from "yup"
+import { jobRoles, positions, userRoles } from "../../../config/selectValues"
+import { createUser } from "../../../services/userService"
 
 const INPUT_STYLES = {
   inputWrapper: "!bg-background2 !border-1 !border-stroke !rounded-[12px]",
-};
+}
 
-export const userSchema = Yup.object().shape({
+const userSchema = Yup.object().shape({
   fullName: Yup.string().required("Full name is required"),
   email: Yup.string().email("Invalid email format").required("Email is required"),
   contactNumber: Yup.string()
@@ -28,7 +29,8 @@ export const userSchema = Yup.object().shape({
   jobRole: Yup.string().required("Job role is required"),
   position: Yup.string().required("Position is required"),
   userRole: Yup.string().required("User role is required"),
-});
+  password: Yup.string(),
+})
 
 const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type }) => {
   const initialValuesUsers = {
@@ -39,9 +41,8 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
     jobRole: type === "edit" && selectedItem ? selectedItem.jobRole || "" : "",
     position: type === "edit" && selectedItem ? selectedItem.position || "" : "",
     userRole: type === "edit" && selectedItem ? selectedItem.userRole || "" : "",
-  };
-
-  const [submittingData, setSubmittingData] = useState(initialValuesUsers);
+    password: type === "create" ? "" : undefined,
+  }
 
   const handleCreateProduct = async (values, { setSubmitting, resetForm }) => {
     try {
@@ -50,22 +51,20 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
         jobRole: jobRoles.find((role) => role.value === values.jobRole)?.value || values.jobRole,
         position: positions.find((p) => p.value === values.position)?.value || values.position,
         userRole: userRoles.find((role) => role.value === values.userRole)?.value || values.userRole,
-      };
-
-      console.log("Submitted Data: ", submittedData);
-      setSubmittingData(submittedData);
+        password: "password123".toString(),
+      }
 
       // Perform API call or other submission logic here
-      // await api.createUser(submittedData);
+      await createUser(submittedData)
 
-      resetForm();
-      onOpenChange(false);
+      resetForm()
+      onOpenChange(false)
     } catch (error) {
-      console.error("Submission error:", error);
+      console.error("Submission error:", error)
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
     <Modal isOpen={isOpen} onOpenChange={onOpenChange} size="4xl">
@@ -94,6 +93,9 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             size="md"
                             className="dark"
                             classNames={INPUT_STYLES}
+                            onChange={(e) => {
+                              field.onChange(e)
+                            }}
                           />
                         )}
                       </Field>
@@ -113,6 +115,9 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             size="md"
                             className="dark"
                             classNames={INPUT_STYLES}
+                            onChange={(e) => {
+                              field.onChange(e)
+                            }}
                           />
                         )}
                       </Field>
@@ -132,6 +137,9 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             size="md"
                             className="dark"
                             classNames={INPUT_STYLES}
+                            onChange={(e) => {
+                              field.onChange(e)
+                            }}
                           />
                         )}
                       </Field>
@@ -151,6 +159,9 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             size="md"
                             className="dark"
                             classNames={INPUT_STYLES}
+                            onChange={(e) => {
+                              field.onChange(e)
+                            }}
                           />
                         )}
                       </Field>
@@ -177,8 +188,8 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             selectionMode="single"
                             selectedKeys={field.value ? [field.value] : []}
                             onSelectionChange={(keys) => {
-                              const value = Array.from(keys)[0];
-                              setFieldValue("jobRole", value || "");
+                              const value = Array.from(keys)[0] || ""
+                              setFieldValue("jobRole", value)
                             }}
                           >
                             {jobRoles.map((role) => (
@@ -218,8 +229,8 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             selectionMode="single"
                             selectedKeys={field.value ? [field.value] : []}
                             onSelectionChange={(keys) => {
-                              const value = Array.from(keys)[0];
-                              setFieldValue("position", value || "");
+                              const value = Array.from(keys)[0] || ""
+                              setFieldValue("position", value)
                             }}
                           >
                             {positions.map((role) => (
@@ -259,8 +270,8 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             selectionMode="single"
                             selectedKeys={field.value ? [field.value] : []}
                             onSelectionChange={(keys) => {
-                              const value = Array.from(keys)[0];
-                              setFieldValue("userRole", value || "");
+                              const value = Array.from(keys)[0] || ""
+                              setFieldValue("userRole", value)
                             }}
                           >
                             {userRoles.map((role) => (
@@ -288,24 +299,21 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
               </Formik>
             </ModalBody>
             <ModalFooter>
-                {
-                    type === "create" ? (
-                        <Button type="submit" form="user-form" color="primary">
-                            Create
-                        </Button>
-                    ) : type === "edit" ? (
-                        <Button type="submit" form="user-form" color="primary">
-                            Update
-                        </Button>
-
-                    ) : null 
-                }
+              {type === "create" ? (
+                <Button type="submit" form="user-form" color="primary">
+                  Create
+                </Button>
+              ) : type === "edit" ? (
+                <Button type="submit" form="user-form" color="primary">
+                  Update
+                </Button>
+              ) : null}
             </ModalFooter>
           </>
         )}
       </ModalContent>
     </Modal>
-  );
-};
+  )
+}
 
-export default CreateEditUserModal;
+export default CreateEditUserModal
