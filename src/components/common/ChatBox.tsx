@@ -1,12 +1,14 @@
 import { useState, useRef, useEffect, FC } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Spinner } from '@heroui/react';
-import ChatMethodDropdown from '../ChatMethodDropdown.tsx';
+import { MdAdminPanelSettings } from "react-icons/md";
+import { RiTeamFill } from "react-icons/ri";
 import {
   getTeamChat,
   getAdminChat,
   getMessagesByChat,
   sendMessage,
+  markMessageAsRead,
 } from '../../services/chatServices.ts';
 import axios from 'axios';
 
@@ -24,6 +26,8 @@ interface Message {
   senderInfo?: Sender;
   date: string;
   time?: string;
+  readBy: string[];
+  _id: string;
 }
 
 interface ChatBoxProps {
@@ -82,7 +86,8 @@ const mapToFrontendMessages = (
   return backendMessages.map((msg, index) => {
     const isCurrentUser = msg.sender._id === currentUserId || msg.sender === currentUserId;
     return {
-      id: index + 1, // Using index for simplicity; could use msg._id
+      id: index + 1,
+      _id: msg._id,
       text: msg.content,
       sender: isCurrentUser ? 'user' : 'other',
       senderInfo: isCurrentUser
@@ -100,6 +105,7 @@ const mapToFrontendMessages = (
           },
       date: formatDate(msg.sendAt),
       time: formatTime(msg.sendAt),
+      readBy: msg.readBy ? msg.readBy.map((user: any) => user._id) : [],
     };
   });
 };
@@ -116,9 +122,30 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
   const [switchingChat, setSwitchingChat] = useState(false);
   const [noTeamMessage, setNoTeamMessage] = useState<string | null>(null);
   const [noAdminMessage, setNoAdminMessage] = useState<string | null>(null);
+  const [tooltip, setTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [teamUnreadCount, setTeamUnreadCount] = useState(0);
+  const [adminUnreadCount, setAdminUnreadCount] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Calculate unread count after last read message
+  const calculateUnreadCount = (messages: Message[], currentUserId: string): number => {
+    const lastReadIndex = messages
+      .slice()
+      .reverse()
+      .findIndex(msg => msg.readBy.includes(currentUserId));
+    const lastReadPosition = lastReadIndex === -1 ? -1 : messages.length - 1 - lastReadIndex;
+    return messages
+      .slice(lastReadPosition + 1)
+      .filter(msg => !msg.readBy.includes(currentUserId)).length;
+  };
+
+  // Moved currentChatId declaration before useEffect
+  const currentChatId = selectedOption === 'Team' ? teamChatId : adminChatId;
+  const messages = selectedOption === 'Team' ? teamMessages : adminMessages;
+  const setMessages = selectedOption === 'Team' ? setTeamMessages : setAdminMessages;
+  const noMessagesText = selectedOption === 'Team' ? noTeamMessage : noAdminMessage;
 
   useEffect(() => {
     const fetchChatsAndMessages = async () => {
@@ -132,11 +159,14 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           const adminChat = await getAdminChat(currentUser._id);
           setAdminChatId(adminChat._id);
           const adminBackendMsgs = await getMessagesByChat(adminChat._id);
-          setAdminMessages(mapToFrontendMessages(adminBackendMsgs, currentUser._id, currentUser));
+          const mappedAdminMsgs = mapToFrontendMessages(adminBackendMsgs, currentUser._id, currentUser);
+          setAdminMessages(mappedAdminMsgs);
+          setAdminUnreadCount(calculateUnreadCount(mappedAdminMsgs, currentUser._id));
         } catch (err) {
           if (axios.isAxiosError(err) && err.response?.status === 404) {
             setNoAdminMessage('No messages on admin side');
             setAdminMessages([]);
+            setAdminUnreadCount(0);
           } else {
             throw err;
           }
@@ -145,16 +175,20 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         if (!teamId) {
           setNoTeamMessage('You are not in any team');
           setTeamMessages([]);
+          setTeamUnreadCount(0);
         } else {
           try {
             const teamChat = await getTeamChat(teamId);
             setTeamChatId(teamChat._id);
             const teamBackendMsgs = await getMessagesByChat(teamChat._id);
-            setTeamMessages(mapToFrontendMessages(teamBackendMsgs, currentUser._id, currentUser));
+            const mappedTeamMsgs = mapToFrontendMessages(teamBackendMsgs, currentUser._id, currentUser);
+            setTeamMessages(mappedTeamMsgs);
+            setTeamUnreadCount(calculateUnreadCount(mappedTeamMsgs, currentUser._id));
           } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
               setNoTeamMessage('No messages on team side');
               setTeamMessages([]);
+              setTeamUnreadCount(0);
             } else {
               throw err;
             }
@@ -171,6 +205,112 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
     fetchChatsAndMessages();
   }, [currentUser._id, teamId]);
 
+
+  useEffect(() => {
+    if (!currentChatId) return;
+
+    const refreshMessages = async () => {
+      try {
+        const currentBackendMsgs = await getMessagesByChat(currentChatId);
+        const currentMappedMsgs = mapToFrontendMessages(currentBackendMsgs, currentUser._id, currentUser);
+        const scrollPosition = scrollRef.current?.scrollTop || 0;
+        const isScrolledToBottom =
+          scrollRef.current &&
+          scrollPosition + scrollRef.current.clientHeight >= scrollRef.current.scrollHeight - 10;
+
+        if (selectedOption === 'Team') {
+          setTeamMessages(currentMappedMsgs);
+          setTeamUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
+        } else {
+          setAdminMessages(currentMappedMsgs);
+          setAdminUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
+        }
+
+        if (scrollRef.current) {
+          if (isScrolledToBottom) {
+            scrollRef.current.scrollTo({
+              top: scrollRef.current.scrollHeight,
+              behavior: 'smooth',
+            });
+          } else {
+            scrollRef.current.scrollTop = scrollPosition;
+          }
+        }
+
+        const otherChatId = selectedOption === 'Team' ? adminChatId : teamChatId;
+        if (otherChatId) {
+          try {
+            const otherBackendMsgs = await getMessagesByChat(otherChatId);
+            const otherMappedMsgs = mapToFrontendMessages(otherBackendMsgs, currentUser._id, currentUser);
+            if (selectedOption === 'Team') {
+              setAdminUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
+            } else {
+              setTeamUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
+            }
+          } catch (err) {
+            if (axios.isAxiosError(err) && err.response?.status === 404) {
+              if (selectedOption === 'Team') {
+                setAdminUnreadCount(0);
+              } else {
+                setTeamUnreadCount(0);
+              }
+            } else {
+              console.error('Failed to refresh other chat messages:', err);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to refresh current chat messages:', err);
+      }
+    };
+
+
+    refreshMessages();
+
+    // Set up interval to refresh every 10 seconds
+    const intervalId = setInterval(refreshMessages, 10 * 1000);
+
+    return () => clearInterval(intervalId);
+  }, [currentChatId, currentUser._id, selectedOption, adminChatId, teamChatId]);
+
+  useEffect(() => {
+    const markLastUnreadMessage = async () => {
+      if (!currentChatId || switchingChat) return;
+
+      const messagesToUpdate = (selectedOption === 'Team' ? teamMessages : adminMessages)
+        .slice()
+        .reverse()
+        .filter(msg => !msg.readBy.includes(currentUser._id));
+
+      const lastUnreadMessage = messagesToUpdate[0]; 
+
+      if (lastUnreadMessage) {
+        try {
+          await markMessageAsRead(lastUnreadMessage._id, currentUser._id);
+
+
+          const updatedMessages = (selectedOption === 'Team' ? teamMessages : adminMessages).map(msg =>
+            msg._id === lastUnreadMessage._id
+              ? { ...msg, readBy: [...msg.readBy, currentUser._id] }
+              : msg
+          );
+
+          if (selectedOption === 'Team') {
+            setTeamMessages(updatedMessages);
+            setTeamUnreadCount(calculateUnreadCount(updatedMessages, currentUser._id));
+          } else {
+            setAdminMessages(updatedMessages);
+            setAdminUnreadCount(calculateUnreadCount(updatedMessages, currentUser._id));
+          }
+        } catch (err) {
+          console.error('Failed to mark last unread message as read:', err);
+        }
+      }
+    };
+
+    markLastUnreadMessage();
+  }, [selectedOption, currentChatId, currentUser._id, teamMessages, adminMessages, switchingChat]);
+
   const handleSend = async () => {
     if (!input.trim() || !currentChatId) return;
 
@@ -180,13 +320,11 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         content: input,
         chat: currentChatId,
       };
-      console.log('Sending message with DTO:', dto); // Debugging
       const newBackendMsg = await sendMessage(dto);
-      console.log('Received new message:', newBackendMsg); // Debugging
 
-      // Construct the new message using currentUser data to ensure correct sender
       const newMsg: Message = {
-        id: (messages.length + 1), // Increment ID based on current messages
+        id: messages.length + 1,
+        _id: newBackendMsg._id,
         text: input,
         sender: 'user',
         senderInfo: {
@@ -197,8 +335,16 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(new Date().toISOString()),
         time: formatTime(new Date().toISOString()),
+        readBy: [currentUser._id], 
       };
       setMessages((prev) => [...prev, newMsg]);
+
+
+      if (selectedOption === 'Team') {
+        setTeamUnreadCount(calculateUnreadCount([...teamMessages, newMsg], currentUser._id));
+      } else {
+        setAdminUnreadCount(calculateUnreadCount([...adminMessages, newMsg], currentUser._id));
+      }
 
       setInput('');
       if (inputRef.current) inputRef.current.style.height = 'auto';
@@ -208,10 +354,21 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
     }
   };
 
-  const messages = selectedOption === 'Team' ? teamMessages : adminMessages;
-  const setMessages = selectedOption === 'Team' ? setTeamMessages : setAdminMessages;
-  const currentChatId = selectedOption === 'Team' ? teamChatId : adminChatId;
-  const noMessagesText = selectedOption === 'Team' ? noTeamMessage : noAdminMessage;
+  const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>, text: string) => {
+    setTooltip({
+      text,
+      x: e.clientX + 10,
+      y: e.clientY + 10,
+    });
+  };
+
+  const handleMouseEnter = (text: string) => {
+    setTooltip((prev) => (prev ? prev : { text, x: 0, y: 0 }));
+  };
+
+  const handleMouseLeave = () => {
+    setTooltip(null);
+  };
 
   useEffect(() => {
     if (!switchingChat && scrollRef.current) {
@@ -230,18 +387,69 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           <h1 className="text-white text-xl font-semibold">
             Chat with {selectedOption}
           </h1>
-          <ChatMethodDropdown
-            options={['Team', 'Admin']}
-            value={selectedOption}
-            onChange={(val) => {
-              setSwitchingChat(true);
-              setSelectedOption(val as 'Team' | 'Admin');
-              setTimeout(() => setSwitchingChat(false), 700);
-            }}
-          />
+          <div className="flex gap-2">
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setSwitchingChat(true);
+                  setSelectedOption('Team');
+                  setTimeout(() => setSwitchingChat(false), 700);
+                }}
+                onMouseMove={(e) => handleMouseMove(e, 'Team Chat')}
+                onMouseEnter={() => handleMouseEnter('Team Chat')}
+                onMouseLeave={handleMouseLeave}
+                className={`w-10 h-10 rounded-full border-2 ${
+                  selectedOption === 'Team'
+                    ? 'border-primary bg-primary'
+                    : 'border-gray3 bg-background3'
+                } flex items-center justify-center transition-all`}
+              >
+                <RiTeamFill color='#FFFFFF' size={24} />
+              </button>
+              {teamUnreadCount > 0 && (
+                <span className="absolute top-[-4px] right-[-4px] bg-primary text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  {teamUnreadCount}
+                </span>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setSwitchingChat(true);
+                  setSelectedOption('Admin');
+                  setTimeout(() => setSwitchingChat(false), 700);
+                }}
+                onMouseMove={(e) => handleMouseMove(e, 'Admin Chat')}
+                onMouseEnter={() => handleMouseEnter('Admin Chat')}
+                onMouseLeave={handleMouseLeave}
+                className={`w-10 h-10 rounded-full border-2 ${
+                  selectedOption === 'Admin'
+                    ? 'border-primary bg-primary'
+                    : 'border-gray3 bg-background3'
+                } flex items-center justify-center transition-all`}
+              >
+                <MdAdminPanelSettings color='#FFFFFF' size={24} />
+              </button>
+              {adminUnreadCount > 0 && (
+                <span className="absolute top-[-4px] right-[-4px] bg-primary text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                  {adminUnreadCount}
+                </span>
+              )}
+            </div>
+          </div>
         </div>
         <div className="border-b border-stroke"></div>
       </div>
+
+      {/* Tooltip */}
+      {tooltip && (
+        <div
+          className="fixed bg-primary text-white text-xs rounded py-1 px-2 z-50 transition-opacity duration-200"
+          style={{ top: tooltip.y, left: tooltip.x }}
+        >
+          {tooltip.text}
+        </div>
+      )}
 
       {/* Messages */}
       <div
