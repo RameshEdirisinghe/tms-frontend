@@ -13,6 +13,7 @@ interface ChatBoxUser {
 }
 
 export interface TeamMember {
+    profilePic: string;
     _id: string;
     fullName?: string;
     userId?: string;

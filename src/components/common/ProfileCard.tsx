@@ -8,12 +8,6 @@ interface ProfileCardProps {
     user: ProfileCardUser;
 }
 
-type TeamMember = {
-    _id: string;
-    profilePic?: string;
-    fullName: string;
-};
-
 const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
     const [currentProject, setCurrentProject] = useState<Project | null>(null);
     const [loadingProject, setLoadingProject] = useState(false);
@@ -36,29 +30,56 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
         fetchProject();
     }, [user.teamId?._id]);
 
+    // Subcomponent: User Avatar
+    const UserAvatar = () =>
+        user.profilePic ? (
+            <Avatar
+                src={user.profilePic}
+                radius="sm"
+                className="w-[55px] h-[55px] border-1 border-white"
+            />
+        ) : (
+            <div className="w-[55px] h-[55px] border-1 border-white rounded-sm flex items-center justify-center bg-gray-500">
+                <User className="text-white" />
+            </div>
+        );
+
+    const TeamAvatars = () =>
+        user.teamId?.members?.length ? (
+            <AvatarGroup max={10} className="overflow-visible">
+                {user.teamId.members.map((member) => (
+                    <Tooltip
+                        key={member._id}
+                        content={member.fullName || "Unknown"}
+                        placement="bottom"
+                        className="bg-gray-900 text-white text-xs"
+                    >
+                        <Avatar
+                            src={member.profilePic || undefined}
+                            name={member.fullName || "Unknown"}
+                            className="cursor-pointer transition-transform duration-150 hover:scale-110"
+                        />
+                    </Tooltip>
+                ))}
+            </AvatarGroup>
+        ) : (
+            <p className="text-[14px] text-white select-none">
+                You haven't added any team members yet.
+            </p>
+        );
+
     return (
         <div className="w-full h-auto rounded-[16px] bg-primary p-6 flex flex-col gap-4">
             {/* User Info */}
             <div className="flex items-start gap-4">
-                {user.profilePic ? (
-                    <Avatar
-                        src={user.profilePic}
-                        radius="sm"
-                        className="w-[55px] h-[55px] border-1 border-white"
-                    />
-                ) : (
-                    <div className="w-[55px] h-[55px] border-1 border-white rounded-sm flex items-center justify-center bg-gray-500">
-                        <User className="text-white" />
-                    </div>
-                )}
-
+                <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
                     <p className="text-[22px] font-semibold text-white leading-5 select-none">
-                        {user.fullName}
+                        {user.fullName || "Unknown User"}
                     </p>
                     <div className="flex flex-col gap-0">
-                        <p className="text-[14px] text-white select-none">{user.jobRole}</p>
-                        <p className="text-[14px] text-white select-none">{user.position}</p>
+                        <p className="text-[14px] text-white select-none">{user.jobRole || "-"}</p>
+                        <p className="text-[14px] text-white select-none">{user.position || "-"}</p>
                     </div>
                 </div>
             </div>
@@ -66,29 +87,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user }) => {
             {/* Team Members */}
             <div className="flex flex-col gap-2 w-full">
                 <p className="text-[16px] font-medium text-white select-none">Team Members</p>
-
-                {user.teamId?.members?.length ? (
-                    <AvatarGroup max={10} className="overflow-visible">
-                        {user.teamId.members.map((member: TeamMember) => (
-                            <Tooltip
-                                key={member._id}
-                                content={member.fullName}
-                                placement="bottom"
-                                className="bg-gray-900 text-white text-xs"
-                            >
-                                <Avatar
-                                    src={member.profilePic || undefined}
-                                    name={member.fullName}
-                                    className="cursor-pointer"
-                                />
-                            </Tooltip>
-                        ))}
-                    </AvatarGroup>
-                ) : (
-                    <p className="text-[14px] text-white select-none">
-                        You haven't added any team members yet.
-                    </p>
-                )}
+                <TeamAvatars />
             </div>
 
             {/* Current Project */}

@@ -1,7 +1,6 @@
 import ActivityGrid from '../../components/ActivityGrid'
 import KanbanBoard from '../../components/KanbanBoard';
 
-
 const UserDashboard = () => {
   const activityData = Array(365).fill(0);
   activityData[0] = 1; // Jan 1st: Low activity
