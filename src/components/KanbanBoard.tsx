@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { DndProvider } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
+import React, {useState, useEffect} from "react";
+import {DndProvider} from "react-dnd";
+import {HTML5Backend} from "react-dnd-html5-backend";
 import Column from "./Column";
-import { parseDate, CalendarDate } from "@internationalized/date";
+import {parseDate, CalendarDate} from "@internationalized/date";
 
 export interface User {
     id: number;
@@ -37,35 +37,124 @@ export const COLUMNS = ["To Do", "In Progress", "Finished"] as const;
 export type ColumnType = (typeof COLUMNS)[number];
 
 const mockUsers: User[] = [
-    { id: 1, fullName: "User 1", username: "user1", email: "user1@example.com", avatar: "https://i.pravatar.cc/150?u=user1" },
-    { id: 2, fullName: "User 2", username: "user2", email: "user2@example.com", avatar: "https://i.pravatar.cc/150?u=user2" },
-    { id: 3, fullName: "User 3", username: "user3", email: "user3@example.com", avatar: "https://i.pravatar.cc/150?u=user3" },
-    { id: 4, fullName: "User 4", username: "user4", email: "user4@example.com", avatar: "https://i.pravatar.cc/150?u=user4" },
-    { id: 5, fullName: "User 5", username: "user5", email: "user5@example.com", avatar: "https://i.pravatar.cc/150?u=user5" },
-    { id: 6, fullName: "User 6", username: "user6", email: "user6@example.com", avatar: "https://i.pravatar.cc/150?u=user6" },
+    {
+        id: 1,
+        fullName: "User 1",
+        username: "user1",
+        email: "user1@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user1"
+    },
+    {
+        id: 2,
+        fullName: "User 2",
+        username: "user2",
+        email: "user2@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user2"
+    },
+    {
+        id: 3,
+        fullName: "User 3",
+        username: "user3",
+        email: "user3@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user3"
+    },
+    {
+        id: 4,
+        fullName: "User 4",
+        username: "user4",
+        email: "user4@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user4"
+    },
+    {
+        id: 5,
+        fullName: "User 5",
+        username: "user5",
+        email: "user5@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user5"
+    },
+    {
+        id: 6,
+        fullName: "User 6",
+        username: "user6",
+        email: "user6@example.com",
+        avatar: "https://i.pravatar.cc/150?u=user6"
+    },
 ];
 
 const mockTasks: Task[] = [
-    { id: "1", name: "Design UI Mockups", description: "Create wireframes for all main screens", status: "To Do", users: [{ id: 1 }, { id: 2 }], startDate: "2025-06-20", endDate: "2025-06-25", teamId: "team1" },
-    { id: "2", name: "Implement Auth System", description: "Set up JWT authentication", status: "In Progress", users: [{ id: 3 }], startDate: "2025-06-18", endDate: "2025-06-22", teamId: "team1" },
-    { id: "3", name: "Database Optimization", description: "Optimize SQL queries for performance", status: "In Progress", users: [{ id: 4 }, { id: 5 }], startDate: "2025-06-21", endDate: "2025-06-28", teamId: "team1" },
-    { id: "4", name: "Write Unit Tests", description: "Add unit tests for backend APIs", status: "To Do", users: [{ id: 2 }, { id: 6 }], startDate: "2025-06-23", endDate: "2025-06-30", teamId: "team1" },
-    { id: "5", name: "Deploy to Production", description: "Deploy latest version to production server", status: "Finished", users: [{ id: 1 }, { id: 3 }, { id: 5 }], startDate: "2025-06-15", endDate: "2025-06-17", teamId: "team1" },
+    {
+        id: "1",
+        name: "Design UI Mockups",
+        description: "Create wireframes for all main screens",
+        status: "To Do",
+        users: [{id: 1}, {id: 2}],
+        startDate: "2025-06-20",
+        endDate: "2025-06-25",
+        teamId: "team1"
+    },
+    {
+        id: "2",
+        name: "Implement Auth System",
+        description: "Set up JWT authentication",
+        status: "In Progress",
+        users: [{id: 3}],
+        startDate: "2025-06-18",
+        endDate: "2025-06-22",
+        teamId: "team1"
+    },
+    {
+        id: "3",
+        name: "Database Optimization",
+        description: "Optimize SQL queries for performance",
+        status: "In Progress",
+        users: [{id: 4}, {id: 5}],
+        startDate: "2025-06-21",
+        endDate: "2025-06-28",
+        teamId: "team1"
+    },
+    {
+        id: "4",
+        name: "Write Unit Tests",
+        description: "Add unit tests for backend APIs",
+        status: "To Do",
+        users: [{id: 2}, {id: 6}],
+        startDate: "2025-06-23",
+        endDate: "2025-06-30",
+        teamId: "team1"
+    },
+    {
+        id: "5",
+        name: "Deploy to Production",
+        description: "Deploy latest version to production server",
+        status: "Finished",
+        users: [{id: 1}, {id: 3}, {id: 5}],
+        startDate: "2025-06-15",
+        endDate: "2025-06-17",
+        teamId: "team1"
+    },
 ];
 
-const KanbanBoard: React.FC = () => {
+interface KanbanBoardProps {
+    kanbanItems?: Task[]
+}
+
+const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
     const [taskData, setTaskData] = useState<Record<ColumnType, Task[]>>({
         "To Do": [],
         "In Progress": [],
         "Finished": [],
     });
 
+    useEffect(() => {
+
+    }, [kanbanItems]);
+
     const [isFormVisible, setIsFormVisible] = useState(false);
     const [form, setForm] = useState<TaskFormState>({
         title: "",
         description: "",
         users: [],
-        dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
+        dateRange: {start: parseDate("2025-06-20"), end: parseDate("2025-06-27")},
     });
 
     useEffect(() => {
@@ -91,7 +180,7 @@ const KanbanBoard: React.FC = () => {
             name: form.title,
             description: form.description,
             status: "To Do",
-            users: form.users.map((user) => ({ id: user.id })),
+            users: form.users.map((user) => ({id: user.id})),
             startDate: form.dateRange.start.toString(),
             endDate: form.dateRange.end.toString(),
             teamId: "team1",
@@ -106,7 +195,7 @@ const KanbanBoard: React.FC = () => {
             title: "",
             description: "",
             users: [],
-            dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
+            dateRange: {start: parseDate("2025-06-20"), end: parseDate("2025-06-27")},
         });
         setIsFormVisible(false);
     };
@@ -118,14 +207,15 @@ const KanbanBoard: React.FC = () => {
                 "In Progress": prev["In Progress"].filter((t) => t.id !== item.id),
                 "Finished": prev["Finished"].filter((t) => t.id !== item.id),
             };
-            next[newColumn] = [...next[newColumn], { ...item, status: newColumn }];
+            next[newColumn] = [...next[newColumn], {...item, status: newColumn}];
             return next;
         });
     };
 
     return (
         <DndProvider backend={HTML5Backend}>
-            <div className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-2xl border-1 border-gray3 overflow-hidden">
+            <div
+                className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-2xl border-1 border-gray3 overflow-hidden">
 
                 {/* Header */}
                 <div className="flex flex-row justify-between items-center">
