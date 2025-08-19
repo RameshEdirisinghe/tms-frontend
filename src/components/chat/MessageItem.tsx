@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Info } from 'lucide-react';
+import { Info, CheckCheck, Check } from 'lucide-react';
 
 interface MessageItemProps {
   type: 'sent' | 'received';
@@ -9,7 +9,7 @@ interface MessageItemProps {
   sender?: string;
   edited?: boolean;
   deleted?: boolean;
-  readTime?: string; // New field for read time
+  readTime?: string;
   onEdit?: (newText: string) => void;
   onDelete?: (deleteFor: 'self' | 'everyone') => void;
 }
@@ -31,10 +31,10 @@ const MessageItem: React.FC<MessageItemProps> = ({
   const [showMenu, setShowMenu] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
 
-  // Calculate "minutes ago" for read time (example: 34 minutes ago)
+  // Calculate "minutes ago" for read time
   const calculateReadTime = () => {
     if (!readTime) return 'Not read yet';
-    const now = new Date('2025-08-19T14:57:00+05:30'); // Current date/time
+    const now = new Date('2025-08-19T15:07:00+05:30'); // Current date/time: August 19, 2025, 3:07 PM +0530
     const readDate = new Date(`2025-08-19T${readTime}+05:30`);
     const diffMs = now.getTime() - readDate.getTime();
     const diffMinutes = Math.floor(diffMs / 1000 / 60);
@@ -57,12 +57,12 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
   const toggleMenu = () => {
     setShowMenu(!showMenu);
-    setShowInfo(false); // Close info tooltip when opening menu
+    setShowInfo(false);
   };
 
   const toggleInfo = () => {
     setShowInfo(!showInfo);
-    setShowMenu(false); // Close menu when opening info tooltip
+    setShowMenu(false);
   };
 
   return (
@@ -130,10 +130,16 @@ const MessageItem: React.FC<MessageItemProps> = ({
             <p className='text-[10px] text-[var(--color-gray1)]'>
               {time} {edited && !deleted && <span>(Edited)</span>}
             </p>
-            {type === 'sent' && delivered && !deleted && (
-              <svg className='w-4 h-4 text-[var(--color-gray1)]' fill='currentColor' viewBox='0 0 24 24'>
-                <path d='M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z'/>
-              </svg>
+            {type === 'sent' && !deleted && (
+              <>
+                {readTime ? (
+                  <CheckCheck className='w-4 h-4 text-green-500' aria-label='Message read' />
+                ) : delivered ? (
+                  <CheckCheck className='w-4 h-4 text-[var(--color-gray1)]' aria-label='Message delivered' />
+                ) : (
+                  <Check className='w-4 h-4 text-[var(--color-gray1)]' aria-label='Message sent' />
+                )}
+              </>
             )}
           </div>
         )}
@@ -169,7 +175,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
           </div>
         )}
       </div>
-      
     </div>
   );
 };
