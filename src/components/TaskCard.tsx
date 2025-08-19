@@ -1,0 +1,101 @@
+import React, { useState, useRef } from "react";
+import { useDrag } from "react-dnd";
+import TaskCardView from "./TaskCardView";
+import TaskCardEdit from "./TaskCardEdit";
+import { parseDate } from "@internationalized/date";
+
+interface User {
+    id: number;
+    fullName: string;
+    username: string;
+    email: string;
+    avatar: string;
+}
+
+interface Task {
+    id: string;
+    name: string;
+    description: string;
+    status: string;
+    users: { id: number }[];
+    startDate: string;
+    endDate: string;
+    teamId: string;
+}
+
+interface TaskFormState {
+    title: string;
+    description: string;
+    users: User[];
+    dateRange: {
+        start: ReturnType<typeof parseDate>;
+        end: ReturnType<typeof parseDate>;
+    };
+}
+
+interface TaskCardProps {
+    task: Task;
+    setTaskData: React.Dispatch<React.SetStateAction<Record<string, Task[]>>>;
+    members: User[];
+}
+
+const ItemType = { CARD: "card" };
+
+const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
+    const [{ isDragging }, drag] = useDrag(
+        () => ({
+            type: ItemType.CARD,
+            item: { ...task },
+            collect: (monitor) => ({
+                isDragging: monitor.isDragging(),
+            }),
+        }),
+        [task]
+    );
+
+    const [isEditing, setIsEditing] = useState(false);
+    const [editForm, setEditForm] = useState<TaskFormState>({
+        title: task.name,
+        description: task.description,
+        users: task.users
+            .map((u) => members.find((m) => m.id === u.id))
+            .filter(Boolean) as User[],
+        dateRange: {
+            start: parseDate(task.startDate),
+            end: parseDate(task.endDate),
+        },
+    });
+
+    const dragRef = useRef<HTMLDivElement>(null);
+    drag(dragRef);
+
+    return (
+        <div
+            ref={dragRef}
+            className={`bg-background3 border-1 border-gray3 rounded-xl p-4 mb-3 shadow-md transition-all ${
+                isDragging ? "opacity-50" : "opacity-100"
+            }`}
+            style={{ cursor: "grab" }}
+        >
+            {isEditing ? (
+                <TaskCardEdit
+                    editForm={editForm}
+                    setEditForm={setEditForm}
+                    setTaskData={setTaskData}
+                    task={task}
+                    setIsEditing={setIsEditing}
+                    members={members}
+                />
+            ) : (
+                <TaskCardView
+                    task={task}
+                    setIsEditing={setIsEditing}
+                    setTaskData={setTaskData}
+                    members={members}
+                />
+            )}
+        </div>
+    );
+};
+
+export default TaskCard;

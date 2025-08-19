@@ -1,14 +1,17 @@
 import api from '../api/axios'; 
 
 interface User {
-  _id: string;
-  userId: string;
+  _id?: string;
+  userId?: string;
   email: string;
   fullName?: string;
   university?: string;
   jobRole?: string;
   position?: string;
-  teamId?: string;
+  teamId?: {
+    _id: string;
+    name: string;
+  }
   isTeamLeader?: boolean;
   isDeleted?: boolean;
   profilePic?: string;
@@ -18,24 +21,43 @@ interface User {
   resetPasswordCodeExpires?: string | null;
 }
 
-interface CreateUser {
-  fullName: string;
-  email: string;
-  contactNumber: string;
-  university: string;
-  jobRole: string;
-  position: string;
-  userRole: string;
-}
-
 export const getCurrentUser = async (): Promise<User> => {
   const response = await api.get('/users/me');
   return response.data;
 };
 
-export const createUser = async (data: CreateUser): Promise<User> => {
-  console.log(data)
-  const response = await api.post('/users', data);
-  console.log(response.data)
-  return response.data;
+export const updateCurrentUser = async (data: Partial<User>) => {
+    const response = await api.patch('/users/me', data);
+    return response.data;
+};
+
+export const createUser = async (user: User) => {
+  console.log(user)
+    const response = await api.post('/users', user);
+    return response.data;
+};
+
+export const getAllUsers = async () => {
+    const response = await api.get('/users');
+    return response.data;
+};
+
+export const getUserById = async (userId: string) => {
+    const response = await api.get(`/users/${userId}`);
+    return response.data;
+};
+
+export const updateUser = async (userId: string, data: Partial<User>) => {
+    const response = await api.patch(`/users/${userId}`, data);
+    return response.data;
+};
+
+export const deleteUser = async (userId: string) => {
+    const response = await api.delete(`/users/${userId}`);
+    return response.data;
+};
+
+export const reactivateUser = async (userId: string) => {
+    const response = await api.patch(`/users/${userId}/reactivate`);
+    return response.data;
 };

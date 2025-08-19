@@ -1,33 +1,42 @@
-import React, { useEffect, useState } from 'react'
-import ActivityGrid from '../../components/ActivityGrid'
+import { useEffect, useState } from "react";
+import ActivityGrid, {type Activity} from "../../components/ActivityGrid";
+import KanbanBoard, {type Task } from "../../components/KanbanBoard";
+import { getKanbanItemsByTeam } from "../../services/kanbanService.ts";
+import { getCurrentUser } from "../../services/userService.ts";
+import {getPlatformScoresByUser} from "../../services/PlatformScore.ts";
 
 const UserDashboard = () => {
-  const [isTabActive, setIsTabActive] = useState(document.visibilityState === 'visible')
+    const [kanbanItems, setKanbanItems] = useState<Task[]>([]);
+    const [activityData, setActivityData] = useState<Activity[]>([]);
 
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      setIsTabActive(document.visibilityState === 'visible')
-      console.log(`Tab is now ${document.visibilityState === 'visible' ? 'active' : 'inactive'}`)
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [])
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const user = await getCurrentUser();
 
-  const activityData = Array(365).fill(0)
-  activityData[0] = 1 // Jan 1st: Low activity
-  activityData[1] = 2 // Jan 2nd: Moderate activity
-  activityData[10] = 3 // Jan 11th: High activity
-  activityData[20] = 4 // Jan 21st: Very high activity
-  activityData[100] = 2
+                if (user.teamId?._id) {
+                    const items = await getKanbanItemsByTeam(user.teamId._id);
+                    setKanbanItems(items);
+                    const performance = await getPlatformScoresByUser(user._id)
+                    setActivityData(performance);
+                } else {
+                    console.warn("User has no teamId, skipping Kanban fetch.");
+                }
+            } catch (err) {
+                console.error("Error fetching data:", err);
+            }
+        };
 
-  return (
-    <div className="w-full h-full flex flex-col justify-start items-center gap-4">
-      <ActivityGrid activityData={activityData} />
-      <h1 className="text-white">Tab is {isTabActive ? 'Active' : 'Inactive'}</h1>
-    </div>
-  )
-}
+        fetchData();
+    }, []);
 
-export default UserDashboard
+    return (
+        <div className="w-full h-full flex flex-col justify-start items-center gap-2">
+            <ActivityGrid activityData={activityData} />
+            <div className="text-white font-bold mb-1"></div>
+            <KanbanBoard kanbanItems={kanbanItems}/>
+        </div>
+    );
+};
+
+export default UserDashboard;
