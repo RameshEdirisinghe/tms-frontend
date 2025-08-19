@@ -8,7 +8,10 @@ interface User {
   university?: string;
   jobRole?: string;
   position?: string;
-  teamId?: string;
+  teamId?: {
+    _id: string;
+    name: string;
+  }
   isTeamLeader?: boolean;
   isDeleted?: boolean;
   profilePic?: string;
