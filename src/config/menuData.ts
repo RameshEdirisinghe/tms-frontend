@@ -73,8 +73,8 @@ export const menuData = {
       icon: iconConfig.navIcons.chat,
     },
     {
-      name: "Employees",
-      path: "/admin/employees",
+      name: "Users",
+      path: "/admin/users",
       icon: iconConfig.navIcons.employees,
     },
   ],

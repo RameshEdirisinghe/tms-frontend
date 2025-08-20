@@ -27,7 +27,7 @@ import AdminDocuments from "./pages/admin/AdminDocuments"
 import AdminAnnouncements from "./pages/admin/AdminAnnouncements"
 import AdminCompany from "./pages/admin/AdminCompany"
 import AdminChats from "./pages/admin/AdminChats"
-import Employees from "./pages/admin/Employees"
+import Users from "./pages/admin/Users";
 
 import AuthLayout from "./layouts/AuthLayout.tsx"
 import VerifyOtp from "./pages/login/VerifyOtp.tsx"
@@ -67,7 +67,7 @@ function App() {
                     <Route path="announcements" element={<AdminAnnouncements/>}/>
                     <Route path="company" element={<AdminCompany/>}/>
                     <Route path="chats" element={<AdminChats/>}/>
-                    <Route path="employees" element={<Employees/>}/>
+                    <Route path="users" element={<Users/>}/>
                 </Route>
 
                 <Route path="*" element={<Page404/>}/>
