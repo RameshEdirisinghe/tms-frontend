@@ -9,11 +9,12 @@ import {
   Input,
   Select,
   SelectItem,
+  addToast,
 } from "@heroui/react"
 import { Formik, Form, Field, ErrorMessage } from "formik"
 import * as Yup from "yup"
 import { jobRoles, positions, userRoles } from "../../../config/selectValues"
-import { createUser } from "../../../services/userService"
+import { createUser, updateUser } from "../../../services/userService"
 
 const INPUT_STYLES = {
   inputWrapper: "!bg-background2 !border-1 !border-stroke !rounded-[12px]",
@@ -32,7 +33,10 @@ const userSchema = Yup.object().shape({
   password: Yup.string(),
 })
 
-const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type }) => {
+const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type, callBack }) => {
+
+  const [loading, setIsLoading] = useState(false)
+
   const initialValuesUsers = {
     fullName: type === "edit" && selectedItem ? selectedItem.fullName || "" : "",
     email: type === "edit" && selectedItem ? selectedItem.email || "" : "",
@@ -45,6 +49,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
   }
 
   const handleCreateProduct = async (values, { setSubmitting, resetForm }) => {
+    setIsLoading(true)
     try {
       const submittedData = {
         ...values,
@@ -54,8 +59,28 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
         password: "password123".toString(),
       }
 
-      // Perform API call or other submission logic here
-      await createUser(submittedData)
+      const res = type === "create" 
+        ? await createUser(submittedData) 
+        : await updateUser(selectedItem?._id, submittedData)
+
+      if(res){
+        addToast({
+          title: `Successful`,
+          description: `User ${values.fullName} ${type}ed successfully!`,
+          color: "success",
+          variant: "flat",
+        })
+        callBack()
+        onOpenChange(false)
+        resetForm()
+        return
+      } 
+      addToast({
+        title: `Error`,
+        description: `User ${values.fullName} ${type}ed unsuccessfully!`,
+        color: "danger",
+        variant: "flat",
+      })
 
       resetForm()
       onOpenChange(false)
@@ -63,6 +88,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
       console.error("Submission error:", error)
     } finally {
       setSubmitting(false)
+      setIsLoading(false)
     }
   }
 
@@ -115,6 +141,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             size="md"
                             className="dark"
                             classNames={INPUT_STYLES}
+                            isDisabled={selectedItem?.userRole == "SuperAdmin"}
                             onChange={(e) => {
                               field.onChange(e)
                             }}
@@ -149,7 +176,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                         </div>
                       ) : null}
                     </div>
-                    <div>
+                    <div className={`${selectedItem?.userRole == "SuperAdmin" && 'hidden'}`}>
                       <Field name="university">
                         {({ field }) => (
                           <Input
@@ -171,48 +198,50 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                         </div>
                       ) : null}
                     </div>
-                    <div>
-                      <Field name="jobRole">
-                        {({ field }) => (
-                          <Select
-                            {...field}
-                            classNames={{
-                              base: "w-full dark",
-                              trigger: "h-14 !bg-background2 border-1 border-stroke !text-gray1",
-                              label: "hidden",
-                              listbox: "",
-                              popoverContent: "bg-background1",
-                            }}
-                            className="dark"
-                            placeholder="Job Role"
-                            selectionMode="single"
-                            selectedKeys={field.value ? [field.value] : []}
-                            onSelectionChange={(keys) => {
-                              const value = Array.from(keys)[0] || ""
-                              setFieldValue("jobRole", value)
-                            }}
-                          >
-                            {jobRoles.map((role) => (
-                              <SelectItem
-                                key={role.value}
-                                value={role.value}
-                                classNames={{
-                                  base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
-                                }}
-                              >
-                                {role.label}
-                              </SelectItem>
-                            ))}
-                          </Select>
-                        )}
-                      </Field>
-                      {errors.jobRole && touched.jobRole ? (
-                        <div className="text-red-500 text-sm mt-1">
-                          <ErrorMessage name="jobRole" />
-                        </div>
-                      ) : null}
-                    </div>
-                    <div>
+                    {
+                      <div className={`${selectedItem?.userRole == "SuperAdmin" && 'hidden'}`}>
+                        <Field name="jobRole">
+                          {({ field }) => (
+                            <Select
+                              {...field}
+                              classNames={{
+                                base: "w-full dark",
+                                trigger: "h-14 !bg-background2 border-1 border-stroke !text-gray1",
+                                label: "hidden",
+                                listbox: "",
+                                popoverContent: "bg-background1",
+                              }}
+                              className="dark"
+                              placeholder="Job Role"
+                              selectionMode="single"
+                              selectedKeys={field.value ? [field.value] : []}
+                              onSelectionChange={(keys) => {
+                                const value = Array.from(keys)[0] || ""
+                                setFieldValue("jobRole", value)
+                              }}
+                            >
+                              {jobRoles.map((role) => (
+                                <SelectItem
+                                  key={role.value}
+                                  value={role.value}
+                                  classNames={{
+                                    base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
+                                  }}
+                                >
+                                  {role.label}
+                                </SelectItem>
+                              ))}
+                            </Select>
+                          )}
+                        </Field>
+                        {errors.jobRole && touched.jobRole ? (
+                          <div className="text-red-500 text-sm mt-1">
+                            <ErrorMessage name="jobRole" />
+                          </div>
+                        ) : null}
+                      </div>
+                    }
+                    <div className={`${selectedItem?.userRole == "SuperAdmin" && 'hidden'}`}>
                       <Field name="position">
                         {({ field }) => (
                           <Select
@@ -253,7 +282,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                         </div>
                       ) : null}
                     </div>
-                    <div className="col-span-2">
+                    <div className={`${selectedItem?.userRole == "SuperAdmin" ? 'col-span-1' : 'col-span-2'}`}>
                       <Field name="userRole">
                         {({ field }) => (
                           <Select
@@ -269,6 +298,7 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
                             placeholder="User Role"
                             selectionMode="single"
                             selectedKeys={field.value ? [field.value] : []}
+                            isDisabled={selectedItem?.userRole == "SuperAdmin"}
                             onSelectionChange={(keys) => {
                               const value = Array.from(keys)[0] || ""
                               setFieldValue("userRole", value)
@@ -300,11 +330,11 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type 
             </ModalBody>
             <ModalFooter>
               {type === "create" ? (
-                <Button type="submit" form="user-form" color="primary">
+                <Button isLoading={loading} type="submit" form="user-form" color="primary">
                   Create
                 </Button>
               ) : type === "edit" ? (
-                <Button type="submit" form="user-form" color="primary">
+                <Button isLoading={loading} type="submit" form="user-form" color="primary">
                   Update
                 </Button>
               ) : null}

@@ -132,22 +132,21 @@ const ChevronDownIcon = ({strokeWidth = 1.5, ...otherProps}) => {
   )
 }
 
-const DataTable = ({ tableData, tableFor }) => {
+const DataTable = ({ tableData, tableFor, data, callBack }) => {
 
     const {
-        columns,
-        statusOptions,
-        statusColorMap,
-        initialVisibleColumns,
-        actions,
-        data
+      columns,
+      statusOptions,
+      statusColorMap,
+      initialVisibleColumns,
+      actions
     } = tableData
 
   const [filterValue, setFilterValue] = React.useState("")
   const [selectedKeys, setSelectedKeys] = React.useState(new Set([]))
   const [visibleColumns, setVisibleColumns] = React.useState(new Set(initialVisibleColumns))
   const [statusFilter, setStatusFilter] = React.useState("all")
-  const [rowsPerPage, setRowsPerPage] = React.useState(9)
+  const [rowsPerPage, setRowsPerPage] = React.useState(12)
   const [sortDescriptor, setSortDescriptor] = React.useState({
     column: "age",
     direction: "ascending",
@@ -167,7 +166,7 @@ const DataTable = ({ tableData, tableFor }) => {
 
     if (hasSearchFilter) {
       filteredUsers = filteredUsers.filter((user) =>
-        user.name.toLowerCase().includes(filterValue.toLowerCase()),
+        user?.name?.toLowerCase().includes(filterValue.toLowerCase()),
       )
     }
     if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
@@ -498,11 +497,8 @@ const DataTable = ({ tableData, tableFor }) => {
         className="dark"
         // selectedKeys={selectedKeys}
         // selectionMode="multiple"
-        sortDescriptor={sortDescriptor}
         topContent={topContent}
         topContentPlacement="outside"
-        onSelectionChange={setSelectedKeys}
-        onSortChange={setSortDescriptor}
       >
           <TableHeader columns={headerColumns} classNames={{ wrapper: '!bg-background2' }}>
               {(column) => (
@@ -517,7 +513,7 @@ const DataTable = ({ tableData, tableFor }) => {
           </TableHeader>
           <TableBody emptyContent={"No data found"} items={sortedItems}>
               {(item) => (
-                  <TableRow key={item.id} className="focus:bg-background3">
+                  <TableRow key={item?.userId || item?.id} className="focus:bg-background3">
                       {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
                   </TableRow>
               )}
@@ -529,10 +525,11 @@ const DataTable = ({ tableData, tableFor }) => {
         onOpenChange={onDeleteModalOpenChange}
         selectedItem={selectedItem}
         module={tableFor}
+        callBack={callBack}
       />
       
       {
-        tableFor === 'employees' ? (
+        tableFor === 'users' ? (
           <>
             <CreateEditUserModal
               isOpen={isCreateEditModalOpen}
@@ -540,6 +537,7 @@ const DataTable = ({ tableData, tableFor }) => {
               selectedItem={selectedItem}
               module={tableFor}
               type={modalType}
+              callBack={callBack}
             />
             <ViewUserModal 
               isOpen={isViewModalOpen}
