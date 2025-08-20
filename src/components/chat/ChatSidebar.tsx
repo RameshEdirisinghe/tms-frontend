@@ -12,7 +12,7 @@ const users = [
   {
         id: 7,
         name: 'Team 1',
-       avatar: 'https://i.pinimg.com/474x/17/27/a9/1727a968dad821803c3a355b13fff3e2.jpg', // Group avatar
+       avatar: 'https://i.pinimg.com/1200x/f0/e2/d4/f0e2d4ee62d7dbf7dab72606bb913262.jpg', // Group avatar
         online: false,
         isGroup: true,
         members: [
