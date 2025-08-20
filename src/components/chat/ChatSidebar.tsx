@@ -8,7 +8,22 @@ const users = [
   { id: 4, name: 'James Brown', avatar: 'https://i.pravatar.cc/150?img=4', online: false },
   { id: 5, name: 'Lisa Davis', avatar: 'https://i.pravatar.cc/150?img=5', online: true },
   { id: 6, name: 'Robert Taylor', avatar: 'https://i.pravatar.cc/150?img=6', online: false },
-  { id: 7, name: 'Team 1', avatar: 'https://i.pinimg.com/474x/17/27/a9/1727a968dad821803c3a355b13fff3e2.jpg', online: false },
+
+  {
+        id: 7,
+        name: 'Team 1',
+       avatar: 'https://i.pinimg.com/474x/17/27/a9/1727a968dad821803c3a355b13fff3e2.jpg', // Group avatar
+        online: false,
+        isGroup: true,
+        members: [
+          { id: 1, name: 'Sarah Johnson', avatar: 'https://i.pravatar.cc/150?img=1' },
+          { id: 2, name: 'Michael Chen', avatar: 'https://i.pravatar.cc/150?img=2' },
+          { id: 3, name: 'Emma Wilson', avatar: 'https://i.pravatar.cc/150?img=3' },
+          { id: 4, name: 'James Brown', avatar: 'https://i.pravatar.cc/150?img=4' },
+          { id: 5, name: 'Lisa Davis', avatar: 'https://i.pravatar.cc/150?img=5' },
+          { id: 6, name: 'Robert Taylor', avatar: 'https://i.pravatar.cc/150?img=6' },
+        ],
+      },
 ];
 
 const chatData: Record<number, { text: string; time: string; hasUnread: boolean; unreadCount: number }[]> = {
