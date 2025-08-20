@@ -7,6 +7,7 @@ interface MessageItemProps {
   time: string;
   delivered?: boolean;
   sender?: string;
+  senderAvatar?: string; // Add senderAvatar prop
   edited?: boolean;
   deleted?: boolean;
   onEdit?: (newText: string) => void;
@@ -21,6 +22,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
   time,
   delivered,
   sender,
+  senderAvatar, // Use senderAvatar prop
   edited,
   deleted,
   onEdit,
@@ -69,9 +71,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
   return (
     <div className={`flex ${type === 'sent' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
-      {type === 'received' && !deleted && (
+      {type === 'received' && !deleted && senderAvatar && (
         <div className='relative'>
-          <img src='https://i.pravatar.cc/150?img=1' className='w-8 h-8 rounded-full' alt={`${sender}'s avatar`} />
+          <img
+            src={senderAvatar} // Use senderAvatar instead of hardcoded URL
+            className='w-8 h-8 rounded-full'
+            alt={`${sender}'s avatar`}
+          />
           <div className='absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-[var(--color-background2)]'></div>
         </div>
       )}
