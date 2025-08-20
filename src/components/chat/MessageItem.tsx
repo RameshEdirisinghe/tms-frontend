@@ -26,7 +26,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
   onEdit,
   onDelete,
   readTime,
-  
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(text);
@@ -56,6 +55,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
     setShowInfo(!showInfo);
     setShowMenu(false);
   };
+
+  const teamMembers = [
+    { name: 'Sarah Johnson', readTime: '1:45pm' },
+    { name: 'Lisa Davis', readTime: '1:45pm' },
+    { name: 'Robert Taylor', readTime: '1:45pm' },
+    { name: 'James Brown', readTime: '1:45pm' },
+  ];
 
   return (
     <div className={`flex ${type === 'sent' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
@@ -141,7 +147,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
               >
                 Edit
               </button>
-             
               <button
                 onClick={() => handleDelete('everyone')}
                 className='block w-full text-left px-4 py-2 text-[var(--color-white)] text-[12px] hover:bg-[var(--color-primaryShade)]'
@@ -153,25 +158,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
           {!isEditing && !deleted && showInfo && (
             <div className='absolute right-0 top-0 mt-8 bg-[var(--color-background3)] rounded-[8px] shadow-lg border border-[var(--color-stroke)] z-10'>
               <div className='px-4 py-2 text-[var(--color-white)] text-[12px]'>
-                <p className='flex items-center gap-1'>
-                 
-                </p>
-                <p className='flex items-center gap-1'>
-                {readTime || 'Sarah jhonson'}   Read: {readTime || '1.45pm'} <CheckCheck className='w-4 h-4' />
-                  
-                </p>
-                <p className='flex items-center gap-1'>
-                {readTime || 'Lisa Davis'}   Read: {readTime || '1.45pm'} <CheckCheck className='w-4 h-4' />
-                  
-                </p>
-                <p className='flex items-center gap-1'>
-                {readTime || 'Robert Taylor'}   Read: {readTime || '1.45pm'} <CheckCheck className='w-4 h-4' />
-                  
-                </p>
-                <p className='flex items-center gap-1'>
-                {readTime || 'James Brown'}   Read: {readTime || '1.45pm'} <CheckCheck className='w-4 h-4' />
-                  
-                </p>
+                {teamMembers.map((member) => (
+                  <p key={member.name} className='flex items-center gap-1'>
+                    {member.name} Read: {readTime || member.readTime} <CheckCheck className='w-4 h-4' />
+                  </p>
+                ))}
               </div>
             </div>
           )}
