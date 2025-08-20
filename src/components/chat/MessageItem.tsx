@@ -51,9 +51,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
     setShowInfo(false);
   };
 
-  const toggleInfo = () => {
-    setShowInfo(!showInfo);
+  const handleMouseEnter = () => {
+    setShowInfo(true);
     setShowMenu(false);
+  };
+
+  const handleMouseLeave = () => {
+    setShowInfo(false);
   };
 
   const teamMembers = [
@@ -72,12 +76,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
         </div>
       )}
       <div className='flex items-center gap-2'>
-        {!deleted && !isEditing && (
+        {type === 'sent' && !deleted && !isEditing && (
           <button
-            onClick={toggleInfo}
-            className='text-[var(--color-gray2)] hover:text-[var(--color-primary)] '
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            className='text-[var(--color-gray2)] hover:text-[var(--color-primary)]'
           >
-            <Info className='w-4 h-4 ' />
+            <Info className='w-4 h-4' />
           </button>
         )}
         <div className={`max-w-[100%] ${type === 'sent' ? 'bg-[var(--color-primary)] text-[var(--color-white)] rounded-tr-[4px]' : 'bg-[var(--color-background3)] text-[var(--color-gray1)] rounded-tl-[4px]'} rounded-[12px] p-3 relative`}>
@@ -155,8 +160,12 @@ const MessageItem: React.FC<MessageItemProps> = ({
               </button>
             </div>
           )}
-          {!isEditing && !deleted && showInfo && (
-            <div className='absolute right-0 top-0 mt-8 bg-[var(--color-background3)] rounded-[8px] shadow-lg border border-[var(--color-stroke)] z-10'>
+          {type === 'sent' && !isEditing && !deleted && showInfo && (
+            <div
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              className='absolute right-0 top-0 mt-8 bg-[var(--color-background3)] rounded-[8px] shadow-lg border border-[var(--color-stroke)] z-10'
+            >
               <div className='px-4 py-2 text-[var(--color-white)] text-[12px]'>
                 {teamMembers.map((member) => (
                   <p key={member.name} className='flex items-center gap-1'>
