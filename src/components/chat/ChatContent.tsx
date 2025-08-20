@@ -73,13 +73,11 @@ const chatData: Record<number, Message[]> = {
   ],
   7: [
     { id: 1, type: 'received', text: "Hey team, how's the project going?", time: '10:15 AM', sender: 'Sarah Johnson' },
-
     { id: 2, type: 'sent', text: 'All good here! Just finished the UI design.', time: '10:16 AM', delivered: true },
     { id: 3, type: 'received', text: 'Can you share the latest mockups?', time: '10:18 AM', sender: 'Lisa Davis' },
     { id: 4, type: 'sent', text: 'Sure, just uploaded them to the shared drive.', time: '10:20 AM', delivered: true },
     { id: 5, type: 'received', text: 'Thanks! Looking great so far.', time: '10:22 AM', sender: 'Robert Taylor' },
     { id: 6, type: 'received', text: 'Can we schedule a review meeting?', time: '10:25 AM', sender: 'James Brown' },
-    
   ],
 };
 
@@ -89,18 +87,17 @@ interface ChatContentProps {
 
 const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [isTyping, setIsTyping] = useState<string | null>(null); // Store typing user's name or null
+  const [isTyping, setIsTyping] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (selectedUser) {
       setMessages(chatData[selectedUser.id] || []);
-      setIsTyping(null); // Reset typing indicator on user change
+      setIsTyping(null);
     }
   }, [selectedUser]);
 
-  // Handle clicks outside the dropdown to close it
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -149,7 +146,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
 
   const handleTyping = () => {
     if (selectedUser) {
-      setIsTyping(selectedUser.isGroup ? 'Someone' : selectedUser.name); // For groups, use generic 'Someone'
+      setIsTyping(selectedUser.isGroup ? 'Someone' : selectedUser.name);
       const typingTimeout = setTimeout(() => {
         setIsTyping(null);
       }, 3000);
@@ -183,6 +180,12 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
     setIsDropdownOpen(false);
   };
 
+  const getSenderAvatar = (sender: string | undefined) => {
+    if (!sender || !selectedUser?.isGroup || !selectedUser.members) return selectedUser?.avatar;
+    const member = selectedUser.members.find((m) => m.name === sender);
+    return member ? member.avatar : 'https://i.pravatar.cc/150?img=0';
+  };
+
   if (!selectedUser) {
     return (
       <div className="w-[70%] h-full flex flex-col items-center justify-center bg-[var(--color-background2)]">
@@ -190,13 +193,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
       </div>
     );
   }
-
-  // Get sender avatar for messages in group chats
-  const getSenderAvatar = (sender: string | undefined) => {
-    if (!sender || !selectedUser.isGroup || !selectedUser.members) return selectedUser.avatar;
-    const member = selectedUser.members.find((m) => m.name === sender);
-    return member ? member.avatar : 'https://i.pravatar.cc/150?img=0'; // Fallback avatar
-  };
 
   return (
     <div className="w-[70%] h-full flex flex-col">
@@ -244,7 +240,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
         <div className="flex flex-row gap-3">
           <button className="text-[var(--color-gray2)] hover:text-[var(--color-primary)]">
             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z" />
             </svg>
           </button>
           <div className="relative" ref={dropdownRef}>
@@ -296,6 +292,8 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
             time={message.time}
             delivered={message.delivered}
             sender={message.sender}
+            // Only show avatar for group chats and received messages
+            showAvatar={selectedUser.isGroup && message.type === 'received'}
             senderAvatar={message.type === 'received' ? getSenderAvatar(message.sender) : undefined}
             edited={message.edited}
             deleted={message.deleted}
@@ -309,7 +307,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser }) => {
               <img
                 src={
                   selectedUser.isGroup
-                    ? 'https://i.pravatar.cc/150?img=0' // Generic group typing avatar
+                    ? 'https://i.pravatar.cc/150?img=0'
                     : selectedUser.avatar
                 }
                 className="w-8 h-8 rounded-full"

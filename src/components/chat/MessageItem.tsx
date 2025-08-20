@@ -7,7 +7,8 @@ interface MessageItemProps {
   time: string;
   delivered?: boolean;
   sender?: string;
-  senderAvatar?: string; // Add senderAvatar prop
+  senderAvatar?: string;
+  showAvatar?: boolean; // New prop to control avatar visibility
   edited?: boolean;
   deleted?: boolean;
   onEdit?: (newText: string) => void;
@@ -22,7 +23,8 @@ const MessageItem: React.FC<MessageItemProps> = ({
   time,
   delivered,
   sender,
-  senderAvatar, // Use senderAvatar prop
+  senderAvatar,
+  showAvatar = false, // Default to false
   edited,
   deleted,
   onEdit,
@@ -71,10 +73,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
   return (
     <div className={`flex ${type === 'sent' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
-      {type === 'received' && !deleted && senderAvatar && (
+      {/* Only show avatar if showAvatar is true (for group chats) */}
+      {type === 'received' && !deleted && senderAvatar && showAvatar && (
         <div className='relative'>
           <img
-            src={senderAvatar} // Use senderAvatar instead of hardcoded URL
+            src={senderAvatar}
             className='w-8 h-8 rounded-full'
             alt={`${sender}'s avatar`}
           />
@@ -92,7 +95,8 @@ const MessageItem: React.FC<MessageItemProps> = ({
           </button>
         )}
         <div className={`max-w-[100%] ${type === 'sent' ? 'bg-[var(--color-primary)] text-[var(--color-white)] rounded-tr-[4px]' : 'bg-[var(--color-background3)] text-[var(--color-gray1)] rounded-tl-[4px]'} rounded-[12px] p-3 relative`}>
-          {type === 'received' && sender && !deleted && (
+          {/* Show sender name only in group chats */}
+          {type === 'received' && sender && !deleted && showAvatar && (
             <p className='text-[var(--color-primary)] text-[12px] font-medium mb-1'>{sender}</p>
           )}
           {isEditing ? (
