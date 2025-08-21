@@ -9,7 +9,6 @@ const Users = () => {
     try {
       const response = await getAllUsers()
       setData(response)
-      console.log(response)
     } catch (error) {
       console.error('Error fetching users:', error)
     }

@@ -27,6 +27,7 @@ import ViewProjectModal from "../modals/projects/ViewProjectModal"
 import CreateEditProjectModal from "../modals/projects/CreateEditProjectModal"
 import CreateEditUserModal from "../modals/user/CreateEditUserModal"
 import ViewUserModal from "../modals/user/ViewUserModal"
+import CreateEditTeamModal from "../modals/teams/CreateEditTeamsModal"
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""
@@ -236,23 +237,23 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
     const cellValue = data[columnKey]
 
     switch (columnKey) {
-      case "name":
-        return (
-          <User
-            avatarProps={{radius: "lg", src: data.avatar}}
-            description={data.email}
-            name={cellValue}
-          >
-            {data.email}
-          </User>
-        )
-    case "description":
+      case "description":
         const truncatedText = cellValue.length > 100 ? `${cellValue.slice(0, 100)}...` : cellValue;
         return (
             <div className="flex flex-col max-w-[300px]">
-            <p className="text-bold text-small capitalize">{truncatedText}</p>
+              <p className="text-bold text-small capitalize">{truncatedText}</p>
             </div>
         );
+      case "members":
+        return (
+          <div className="flex flex-col gap-1">
+            {cellValue?.map((member, idx) => (
+              <p key={member._id || idx} className="text-sm text-gray-300">
+                {member.fullName}
+              </p>
+            ))}
+          </div>
+        )
       case "status":
         return (
           <Chip className="capitalize" color={statusColorMap[data.status]} size="sm" variant="flat">
@@ -274,6 +275,9 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
           </div>
         )
       default:
+        if (typeof cellValue === 'object' && cellValue !== null) {
+          return cellValue.fullName || cellValue.name || JSON.stringify(cellValue)
+        }
         return cellValue
     }
   }, [])
@@ -503,18 +507,18 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
           <TableHeader columns={headerColumns} classNames={{ wrapper: '!bg-background2' }}>
               {(column) => (
                   <TableColumn
-                      key={column.uid}
-                      align={column.uid === "actions" ? "center" : "start"}
-                      allowsSorting={column.sortable}
+                      key={column?.uid}
+                      align={column?.uid === "actions" ? "center" : "start"}
+                      allowsSorting={column?.sortable}
                   >
-                      {column.name}
+                      {column?.name}
                   </TableColumn>
               )}
           </TableHeader>
           <TableBody emptyContent={"No data found"} items={sortedItems}>
               {(item) => (
-                  <TableRow key={item?.userId || item?.id} className="focus:bg-background3">
-                      {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                  <TableRow key={item?.userId || item?.id || item?._id} className="focus:bg-background3">
+                    {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
                   </TableRow>
               )}
           </TableBody>
@@ -562,6 +566,17 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
               module={tableFor}
             />
           </>         
+        ) : tableFor === 'teams' ? (
+          <>
+            <CreateEditTeamModal
+              isOpen={isCreateEditModalOpen}
+              onOpenChange={onCreateEditModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+              type={modalType}
+              callBack={callBack}
+            />
+          </>
         ) : null
       }
 
