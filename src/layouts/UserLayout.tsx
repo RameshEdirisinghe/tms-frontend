@@ -106,7 +106,11 @@ const UserLayout = () => {
             />
             <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-start gap-4 py-4">
                 <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
-                    <ProfileCard user={profileUser} />
+                    <ProfileCard
+                        user={profileUser}
+                        onEditImage={() => setShowImageModal(true)}
+                    />
+
                     {profileUser.teamId && (
                         <ChatBox currentUser={chatUser} teamId={profileUser.teamId._id} />
                     )}

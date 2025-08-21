@@ -22,21 +22,33 @@ const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(user?.profilePic || null);
     const [isUploading, setIsUploading] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     if (!isOpen) return null;
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files ? e.target.files[0] : null;
-        setSelectedImage(file);
-        if (file) setPreviewUrl(URL.createObjectURL(file));
-        else setPreviewUrl(user?.profilePic || null);
+        const file = e.target.files?.[0] || null;
+        if (file) {
+            const validTypes = ["image/jpeg", "image/png"];
+            if (!validTypes.includes(file.type)) {
+                setErrorMessage("Only JPEG and PNG images are allowed.");
+                setSelectedImage(null);
+                setPreviewUrl(user?.profilePic || null);
+                return;
+            }
+            setErrorMessage(null);
+            setSelectedImage(file);
+            setPreviewUrl(URL.createObjectURL(file));
+        } else {
+            setSelectedImage(null);
+            setPreviewUrl(user?.profilePic || null);
+        }
     };
 
     const handleSave = async () => {
         if (!selectedImage || !user) return;
-
         setIsUploading(true);
         try {
             const storageRef = ref(storage, `residue_tms/profile_images/${selectedImage.name}`);
@@ -55,48 +67,47 @@ const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
         }
     };
 
-    const triggerFileInput = () => {
-        fileInputRef.current?.click();
-    };
+    const triggerFileInput = () => fileInputRef.current?.click();
 
     return (
         <div className="fixed inset-0 flex items-center justify-center z-50 bg-black/50">
-            <div className="bg-background2 border border-gray3 p-6 rounded-2xl shadow-lg w-96">
-                <h2 className="text-lg font-semibold mb-2 text-white text-center">
+            <div className="bg-background2 border border-gray3 p-6 rounded-2xl shadow-xl w-96 flex flex-col items-center">
+                <h2 className="text-xl font-semibold mb-1 text-white text-center">
                     Upload Profile Image
                 </h2>
-                <p className="text-sm text-gray2 text-center">
-                    Upload an image for better identification of you on your working platform
+                <p className="text-sm text-gray2 text-center mb-4">
+                    Upload an image for better identification on your working platform.
                 </p>
 
-                <div className="flex flex-col items-center gap-2 my-6">
-                    <div className="relative w-32 h-32 border border-gray3 rounded-xl flex items-center justify-center bg-background3 overflow-hidden">
-                        {previewUrl && (
-                            <img
-                                src={previewUrl}
-                                alt="Profile Preview"
-                                className="w-full h-full object-cover rounded-xl"
-                            />
-                        )}
-
-                        <button
-                            onClick={triggerFileInput}
-                            className={`absolute flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 text-white transition-all z-20 ${
-                                previewUrl ? "bottom-2 right-2 w-10 h-10" : "inset-0 m-auto w-14 h-14"
-                            }`}
-                        >
-                            {previewUrl ? <Pencil className="w-5 h-5" /> : <Upload className="w-6 h-6" />}
-                        </button>
-                    </div>
-
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        className="hidden"
-                    />
+                <div className="relative w-32 h-32 rounded-xl overflow-hidden border border-gray3 bg-background3 flex items-center justify-center mb-2">
+                    {previewUrl ? (
+                        <img
+                            src={previewUrl}
+                            alt="Profile Preview"
+                            className="w-full h-full object-cover"
+                        />
+                    ) : (
+                        <div className="text-gray2 text-center">No Image</div>
+                    )}
+                    <button
+                        onClick={triggerFileInput}
+                        className="absolute flex items-center justify-center rounded-full bg-black/50 hover:bg-black/70 text-white transition-all w-10 h-10 bottom-2 right-2"
+                    >
+                        {previewUrl ? <Pencil className="w-5 h-5" /> : <Upload className="w-6 h-6" />}
+                    </button>
                 </div>
+
+                {errorMessage && <p className="text-red-500 text-sm mb-2">{errorMessage}</p>}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    onChange={handleFileChange}
+                    className="hidden"
+                />
+                <p className="text-xs text-gray2 text-center mb-4">
+                    Allowed formats: JPEG, PNG
+                </p>
 
                 {isUploading && (
                     <div className="flex justify-center mb-4">
@@ -104,7 +115,7 @@ const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
                     </div>
                 )}
 
-                <div className="flex justify-end gap-3">
+                <div className="flex justify-end w-full gap-3">
                     <button
                         onClick={onClose}
                         className="px-5 py-2 bg-gray3 text-white rounded-xl hover:bg-gray2 transition"
@@ -113,7 +124,7 @@ const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
                     </button>
                     <button
                         onClick={handleSave}
-                        disabled={!selectedImage || isUploading}
+                        disabled={!selectedImage || isUploading || !!errorMessage}
                         className="px-5 py-2 bg-primary text-white rounded-xl hover:bg-primaryShade disabled:opacity-50 transition"
                     >
                         Save
