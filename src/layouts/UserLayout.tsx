@@ -102,9 +102,7 @@ const UserLayout = () => {
             {/* Left Column: Profile + Chat */}
             <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
                 <ProfileCard user={profileUser}/>
-                {profileUser.teamId && (
-                    <ChatBox currentUser={chatUser} teamId={profileUser.teamId._id}/>
-                )}
+                <ChatBox currentUser={chatUser} teamId={profileUser.teamId ? profileUser.teamId._id : undefined}/>
             </div>
 
             {/* Right Column: Navigation + Outlet */}
