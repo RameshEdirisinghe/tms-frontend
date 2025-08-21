@@ -3,6 +3,8 @@ import {DndProvider} from "react-dnd";
 import {HTML5Backend} from "react-dnd-html5-backend";
 import Column from "./Column";
 import {parseDate, CalendarDate} from "@internationalized/date";
+import { getKanbanItemsByTeam } from "../services/kanbanService";
+import { getUserById } from "../services/userService";
 
 export interface User {
     id: number;
@@ -81,58 +83,63 @@ const mockUsers: User[] = [
     },
 ];
 
+// =====================================================================
+// Removed duplicate useState and useEffect for taskData.
+// =====================================================================
+
 const mockTasks: Task[] = [
-    {
-        id: "1",
-        name: "Design UI Mockups",
-        description: "Create wireframes for all main screens",
-        status: "To Do",
-        users: [{id: 1}, {id: 2}],
-        startDate: "2025-06-20",
-        endDate: "2025-06-25",
-        teamId: "team1"
-    },
-    {
-        id: "2",
-        name: "Implement Auth System",
-        description: "Set up JWT authentication",
-        status: "In Progress",
-        users: [{id: 3}],
-        startDate: "2025-06-18",
-        endDate: "2025-06-22",
-        teamId: "team1"
-    },
-    {
-        id: "3",
-        name: "Database Optimization",
-        description: "Optimize SQL queries for performance",
-        status: "In Progress",
-        users: [{id: 4}, {id: 5}],
-        startDate: "2025-06-21",
-        endDate: "2025-06-28",
-        teamId: "team1"
-    },
-    {
-        id: "4",
-        name: "Write Unit Tests",
-        description: "Add unit tests for backend APIs",
-        status: "To Do",
-        users: [{id: 2}, {id: 6}],
-        startDate: "2025-06-23",
-        endDate: "2025-06-30",
-        teamId: "team1"
-    },
-    {
-        id: "5",
-        name: "Deploy to Production",
-        description: "Deploy latest version to production server",
-        status: "Finished",
-        users: [{id: 1}, {id: 3}, {id: 5}],
-        startDate: "2025-06-15",
-        endDate: "2025-06-17",
-        teamId: "team1"
-    },
 ];
+    // {
+    //     id: "1",
+    //     name: "Design UI Mockups",
+    //     description: "Create wireframes for all main screens",
+    //     status: "To Do",
+    //     users: [{id: 1}, {id: 2}],
+    //     startDate: "2025-06-20",
+    //     endDate: "2025-06-25",
+    //     teamId: "team1"
+    // },
+    // {
+    //     id: "2",
+    //     name: "Implement Auth System",
+    //     description: "Set up JWT authentication",
+    //     status: "In Progress",
+    //     users: [{id: 3}],
+    //     startDate: "2025-06-18",
+    //     endDate: "2025-06-22",
+    //     teamId: "team1"
+    // },
+    // {
+    //     id: "3",
+    //     name: "Database Optimization",
+    //     description: "Optimize SQL queries for performance",
+    //     status: "In Progress",
+    //     users: [{id: 4}, {id: 5}],
+    //     startDate: "2025-06-21",
+    //     endDate: "2025-06-28",
+    //     teamId: "team1"
+    // },
+    // {
+    //     id: "4",
+    //     name: "Write Unit Tests",
+    //     description: "Add unit tests for backend APIs",
+    //     status: "To Do",
+    //     users: [{id: 2}, {id: 6}],
+    //     startDate: "2025-06-23",
+    //     endDate: "2025-06-30",
+    //     teamId: "team1"
+    // },
+    // {
+    //     id: "5",
+    //     name: "Deploy to Production",
+    //     description: "Deploy latest version to production server",
+    //     status: "Finished",
+    //     users: [{id: 1}, {id: 3}, {id: 5}],
+    //     startDate: "2025-06-15",
+    //     endDate: "2025-06-17",
+    //     teamId: "team1"
+    // },
+// ];
 
 interface KanbanBoardProps {
     kanbanItems?: Task[]
@@ -157,17 +164,84 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
         dateRange: {start: parseDate("2025-06-20"), end: parseDate("2025-06-27")},
     });
 
+    // useEffect(() => {
+    //     const initialTaskData: Record<ColumnType, Task[]> = {
+    //         "To Do": [],
+    //         "In Progress": [],
+    //         "Finished": [],
+    //     };
+    //     mockTasks.forEach((task) => {
+    //         initialTaskData[task.status].push(task);
+    //     });
+    //     setTaskData(initialTaskData);
+    // }, []);
+
     useEffect(() => {
-        const initialTaskData: Record<ColumnType, Task[]> = {
-            "To Do": [],
-            "In Progress": [],
-            "Finished": [],
+        const fetchTasks = async () => {
+            try {
+            const userId = localStorage.getItem("userId");
+            if (!userId) {
+                console.warn("No userId in localStorage");
+                return;
+            }
+
+            const user = await getUserById(userId); // await async call
+            const teamId = user.teamId; // or whatever field holds the team ID
+            if (!teamId) {
+                console.warn("User has no teamId");
+                return;
+            }
+
+            const fetched = await getKanbanItemsByTeam(teamId);
+
+            // map API response into Task type
+            const tasks: Task[] = fetched.map((t: any) => ({
+                id: t._id,
+                name: t.title,
+                description: t.description || "",
+                status: (t.status as ColumnType) || "To Do", 
+                users: t.assignedTo?.map((u: any, idx: number) => ({ id: idx + 1 })) || [],
+                startDate: t.createdAt?.split("T")[0] || "",
+                endDate: t.dueDate?.split("T")[0] || "",
+                teamId: t.teamId?._id || "",
+            }));
+
+            const initialTaskData: Record<ColumnType, Task[]> = {
+                "To Do": [],
+                "In Progress": [],
+                "Finished": [],
+            };
+
+            tasks.forEach((task) => {
+                if (initialTaskData[task.status]) {
+                initialTaskData[task.status].push(task);
+                } else {
+                initialTaskData["To Do"].push(task);
+                }
+            });
+
+            setTaskData(initialTaskData);
+            } catch (error) {
+            console.error("Error fetching tasks:", error);
+            }
         };
-        mockTasks.forEach((task) => {
-            initialTaskData[task.status].push(task);
-        });
-        setTaskData(initialTaskData);
-    }, []);
+
+        fetchTasks();
+        }, []);
+
+
+    // useEffect(() => {
+    //     const fetchTasks = async () => {
+    //         try {
+    //         const taskList = await getKanbanItemsByTeam("689ae9493cb4e1ad644f9278");
+    //         console.log("Fetched Kanban Items:", taskList);
+    //         } catch (error) {
+    //         console.error("Error fetching tasks:", error);
+    //         }
+    //     };
+
+    //     fetchTasks();
+    //     }, []);
 
     const handleAddTask = () => {
         if (!form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end) {
