@@ -27,6 +27,7 @@ export interface LoginResponse {
 export const authService = {
     login: async (data: Login): Promise<LoginResponse> => {
         const res = await api.post<LoginResponse>("/auth/login", data, { withCredentials: true });
+        localStorage.setItem("userId", res.data.user.id);
         return res.data;
     },
 
