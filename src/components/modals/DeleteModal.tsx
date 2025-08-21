@@ -17,7 +17,7 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) =
             if(res){
                 addToast({
                     title: `Successful`,
-                    description: `${selectedItem.fullName || selectedItem.name || selectedItem.title} deleted successfully!`,
+                    description: `${selectedItem?.fullName || selectedItem?.name || selectedItem?.title} deleted successfully!`,
                     color: "success",
                     variant: "flat",
                 })
@@ -27,12 +27,12 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) =
             } 
             addToast({
                 title: `Error`,
-                description: `${selectedItem.fullName || selectedItem.name || selectedItem.title}} deleted unsuccessfully!`,
+                description: `${selectedItem?.fullName || selectedItem?.name || selectedItem?.title}} deleted unsuccessfully!`,
                 color: "danger",
                 variant: "flat",
             })
         } catch (err) {
-            console.error(`Failed to delete ${selectedItem.fullName || selectedItem.name || selectedItem.title} :`, err)
+            console.error(`Failed to delete ${selectedItem?.fullName || selectedItem?.name || selectedItem?.title} :`, err)
         }
     }
 
