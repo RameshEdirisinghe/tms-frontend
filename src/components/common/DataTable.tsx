@@ -24,7 +24,9 @@ import {
 } from "lucide-react"
 import DeleteModal from "../modals/DeleteModal"
 import ViewProjectModal from "../modals/projects/ViewProjectModal"
-import ProjectModal from "../modals/projects/CreateEditProjectModal"
+import CreateEditProjectModal from "../modals/projects/CreateEditProjectModal"
+import CreateEditUserModal from "../modals/user/CreateEditUserModal"
+import ViewUserModal from "../modals/user/ViewUserModal"
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""
@@ -130,22 +132,21 @@ const ChevronDownIcon = ({strokeWidth = 1.5, ...otherProps}) => {
   )
 }
 
-const DataTable = ({ tableData, tableFor }) => {
+const DataTable = ({ tableData, tableFor, data, callBack }) => {
 
     const {
-        columns,
-        statusOptions,
-        statusColorMap,
-        initialVisibleColumns,
-        actions,
-        data
+      columns,
+      statusOptions,
+      statusColorMap,
+      initialVisibleColumns,
+      actions
     } = tableData
 
   const [filterValue, setFilterValue] = React.useState("")
   const [selectedKeys, setSelectedKeys] = React.useState(new Set([]))
   const [visibleColumns, setVisibleColumns] = React.useState(new Set(initialVisibleColumns))
   const [statusFilter, setStatusFilter] = React.useState("all")
-  const [rowsPerPage, setRowsPerPage] = React.useState(9)
+  const [rowsPerPage, setRowsPerPage] = React.useState(12)
   const [sortDescriptor, setSortDescriptor] = React.useState({
     column: "age",
     direction: "ascending",
@@ -165,7 +166,7 @@ const DataTable = ({ tableData, tableFor }) => {
 
     if (hasSearchFilter) {
       filteredUsers = filteredUsers.filter((user) =>
-        user.name.toLowerCase().includes(filterValue.toLowerCase()),
+        user?.name?.toLowerCase().includes(filterValue.toLowerCase()),
       )
     }
     if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
@@ -200,6 +201,7 @@ const DataTable = ({ tableData, tableFor }) => {
   const {isOpen: isViewModalOpen, onOpen: onViewModalOpen, onOpenChange: onViewModalOpenChange} = useDisclosure()
   const {isOpen: isCreateEditModalOpen, onOpen: onCreateEditModalOpen, onOpenChange: onCreateEditModalOpenChange} = useDisclosure()
   const {isOpen: isDeleteModalOpen, onOpen: onDeleteModalOpen, onOpenChange: onDeleteModalOpenChange} = useDisclosure()
+  const [modalType, setModalType] = useState("")
 
   const [selectedItem, setSelectedItem] = useState(null)
 
@@ -209,7 +211,16 @@ const DataTable = ({ tableData, tableFor }) => {
     onViewModalOpen()
   }
 
-  const handleClickCreateEdit = (item) => {
+  const handleClickEdit = (item) => {
+    setModalType('')
+    setModalType('edit')
+    setSelectedItem(null)
+    setSelectedItem(item)
+    onCreateEditModalOpen()
+  }
+  const handleClickCreate = (item) => {
+    setModalType('')
+    setModalType('create')
     setSelectedItem(null)
     setSelectedItem(item)
     onCreateEditModalOpen()
@@ -254,7 +265,7 @@ const DataTable = ({ tableData, tableFor }) => {
             <div onClick={()=>{handleClickView(data)}}className={` ${!actions?.view?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
                 <Eye  size={16} className="text-yellow-500"/> 
             </div>
-            <div onClick={()=>{handleClickCreateEdit(data)}} className={` ${!actions.edit?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
+            <div onClick={()=>{handleClickEdit(data)}} className={` ${!actions.edit?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
                 <Pencil  size={16} className="text-purple-500"/> 
             </div>
             <div onClick={()=>{handleClickDelete(data)}} className={` ${!actions?.delete?.isVisible && 'hidden'} p-2 bg-background3 rounded-[12px] hover:cursor-pointer hover:bg-background1`}>
@@ -402,7 +413,7 @@ const DataTable = ({ tableData, tableFor }) => {
                 ))}
               </DropdownMenu>
             </Dropdown>
-            <Button onClick={()=>{handleClickCreateEdit(data)}} className="!rounded-[12px]" color="primary" endContent={<PlusIcon />}>
+            <Button onClick={()=>{handleClickCreate(data)}} className="!rounded-[12px]" color="primary" endContent={<PlusIcon />}>
               Add New
             </Button>
           </div>
@@ -486,11 +497,8 @@ const DataTable = ({ tableData, tableFor }) => {
         className="dark"
         // selectedKeys={selectedKeys}
         // selectionMode="multiple"
-        sortDescriptor={sortDescriptor}
         topContent={topContent}
         topContentPlacement="outside"
-        onSelectionChange={setSelectedKeys}
-        onSortChange={setSortDescriptor}
       >
           <TableHeader columns={headerColumns} classNames={{ wrapper: '!bg-background2' }}>
               {(column) => (
@@ -505,31 +513,58 @@ const DataTable = ({ tableData, tableFor }) => {
           </TableHeader>
           <TableBody emptyContent={"No data found"} items={sortedItems}>
               {(item) => (
-                  <TableRow key={item.id} className="focus:bg-background3">
+                  <TableRow key={item?.userId || item?.id} className="focus:bg-background3">
                       {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
                   </TableRow>
               )}
           </TableBody>
       </Table>
-      {/* const {isOpen: isDeleteModalOpen, onOpen: onDeleteModalOpen, onOpenChange: onDeleteModalOpenChange} = useDisclosure() */}
+
       <DeleteModal
         isOpen={isDeleteModalOpen}
         onOpenChange={onDeleteModalOpenChange}
         selectedItem={selectedItem}
         module={tableFor}
+        callBack={callBack}
       />
-      <ViewProjectModal
-        isOpen={isViewModalOpen}
-        onOpenChange={onViewModalOpenChange}
-        selectedItem={selectedItem}
-        module={tableFor}
-      />
-      <ProjectModal
-        isOpen={isCreateEditModalOpen}
-        onOpenChange={onCreateEditModalOpenChange}
-        selectedItem={selectedItem}
-        module={tableFor}
-      />
+      
+      {
+        tableFor === 'users' ? (
+          <>
+            <CreateEditUserModal
+              isOpen={isCreateEditModalOpen}
+              onOpenChange={onCreateEditModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+              type={modalType}
+              callBack={callBack}
+            />
+            <ViewUserModal 
+              isOpen={isViewModalOpen}
+              onOpenChange={onViewModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+            />
+          </>
+        ) : tableFor === 'projects' ? ( 
+          <>
+            <CreateEditProjectModal
+              isOpen={isCreateEditModalOpen}
+              onOpenChange={onCreateEditModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+              type={modalType}
+            />
+            <ViewProjectModal 
+              isOpen={isViewModalOpen}
+              onOpenChange={onViewModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
+            />
+          </>         
+        ) : null
+      }
+
     </>
   )
 }

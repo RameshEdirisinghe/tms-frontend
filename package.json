@@ -11,11 +11,14 @@
     "start": "vite"
   },
   "dependencies": {
+    "@heroicons/react": "^2.2.0",
     "@heroui/react": "^2.8.0-beta.10",
     "@internationalized/date": "^3.8.2",
     "@react-aria/i18n": "^3.12.11",
     "@tailwindcss/vite": "^4.1.11",
     "axios": "^1.11.0",
+    "firebase": "^12.1.0",
+    "formik": "^2.4.6",
     "js-cookie": "^3.0.5",
     "lucide-react": "^0.525.0",
     "react": "^19.1.0",
@@ -28,7 +31,8 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.6.3",
     "tailwindcss": "^4.1.11",
-    "ua-parser-js": "^2.0.4"
+    "ua-parser-js": "^2.0.4",
+    "yup": "^1.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",

@@ -8,75 +8,31 @@ import {
   addToast
 } from "@heroui/react"
 import { OctagonAlert } from "lucide-react"
-// import { useSelector, useDispatch } from "react-redux"
-// import { deleteBrand } from "../../store/features/brandSlice"
-// import { deleteCategory } from "../../store/features/categorySlice"
-// import { deleteSubCategory } from "../../store/features/subCategorySlice"
-// import { deleteProduct } from "../../store/features/productSlice"
-// import { deleteOrder } from "../../store/features/orderSlice"
+import { deleteUser } from "../../services/userService"
 
-// slice object
-const stateSlices = {
-  announcements: 'announcements',
-  documents: 'documents',
-  projects: 'projects',
-  teams: 'teams',
-  employees: 'employees',
-}
-
-const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module }) => {
-    // const dispatch = useDispatch()
-    // const { data, loading, error } = useSelector((state) => state[stateSlices[module]])
-
-    const [name, setName] = useState("")
-    const [id, setId] = useState(null)
-
-    // update state when selectedItem & isOpen changes
-    useEffect(() => {
-        if (selectedItem) {
-            setName(selectedItem?.name || selectedItem?.firstName)
-            setId(selectedItem?.id)
-        }
-    }, [isOpen, selectedItem])
-
-    // delete handler
+const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) => {
     const deleteHandler = async (onClose) => {
         try {
-
-            console.log(name)
-
-            // if (module === "brands") {
-            //     await dispatch(deleteBrand(id)).unwrap()
-            // } else if (module === "categories") {
-            //     await dispatch(deleteCategory(id)).unwrap()
-            // } else if (module === "subCategories") {
-            //     await dispatch(deleteSubCategory(id)).unwrap()
-            // } else if (module === "products") {
-            //     await dispatch(deleteProduct(id)).unwrap()
-            // } else if (module === "orders") {
-            //     await dispatch(deleteOrder(id)).unwrap()
-            // }
-
-            // if(!error){
-            //     addToast({
-            //         title: `Successfull`,
-            //         description: `${name} deleted successfully!`,
-            //         color: "success",
-            //         variant: "flat",
-            //     })
-            //     onClose()
-            //     return
-            // } 
-
-            // addToast({
-            //     title: `Error`,
-            //     description: `${name} deleted unsuccessfully!`,
-            //     color: "danger",
-            //     variant: "flat",
-            // })
-
+            const res = module === "users" && await deleteUser(selectedItem?.userId)
+            if(res){
+                addToast({
+                    title: `Successful`,
+                    description: `${selectedItem.fullName || selectedItem.name || selectedItem.title} deleted successfully!`,
+                    color: "success",
+                    variant: "flat",
+                })
+                callBack()
+                onClose()
+                return
+            } 
+            addToast({
+                title: `Error`,
+                description: `${selectedItem.fullName || selectedItem.name || selectedItem.title}} deleted unsuccessfully!`,
+                color: "danger",
+                variant: "flat",
+            })
         } catch (err) {
-            console.error(`Failed to delete ${name} :`, err)
+            console.error(`Failed to delete ${selectedItem.fullName || selectedItem.name || selectedItem.title} :`, err)
         }
     }
 
@@ -96,9 +52,7 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module }) => {
                         <div className="w-full h-auto flex flex-col justify-center items-center gap-4 pt-6">
                             <OctagonAlert size={80} className="text-red-700"/>
                             <p className="text-white text-[18px] px-12 text-center">
-                                Do you want to delete the 
-                                {/* {name}  */}
-                                permanently?
+                                Do you want to delete the { selectedItem?.fullName || selectedItem?.name || selectedItem?.title } permanently?
                             </p>
                             <p className="text-gray1 text-[16px]">
                                 This action cannot undone
@@ -110,7 +64,7 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module }) => {
                             color="danger"
                             className="rounded-[8px]"
                             onPress={()=>{deleteHandler(onClose)}}
-                            // isLoading={loading}
+                            isDisabled={selectedItem?.userRole == 'SuperAdmin'}
                         >
                             Delete
                         </Button>
