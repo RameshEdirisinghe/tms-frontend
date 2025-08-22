@@ -53,6 +53,11 @@ const Column: React.FC<ColumnProps> = ({
     const dropRef = useRef<HTMLDivElement>(null);
     drop(dropRef);
 
+    // Filter available members to exclude already selected users
+    const availableMembers = members.filter(
+        (member) => !form.users.some((selectedUser) => selectedUser.id === member.id)
+    );
+
     return (
         <div
             ref={dropRef}
@@ -108,7 +113,7 @@ const Column: React.FC<ColumnProps> = ({
 
                     {/* Assigned Users */}
                     <Select
-                        items={members}
+                        items={availableMembers} // Use filtered available members
                         label="Assigned to"
                         selectedKeys={new Set(form.users.map((u) => u.id.toString()))}
                         selectionMode="multiple"
@@ -120,7 +125,7 @@ const Column: React.FC<ColumnProps> = ({
                         }}
                         onSelectionChange={(keys) => {
                             const selectedUsers = Array.from(keys)
-                                .map((k) => members.find((u) => u.id === Number(k)))
+                                .map((k) => members.find((u) => u.id === k))
                                 .filter(Boolean) as User[];
                             setForm((prev) => ({ ...prev, users: selectedUsers }));
                         }}
