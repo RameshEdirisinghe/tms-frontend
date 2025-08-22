@@ -1,41 +1,111 @@
+import { useState } from "react";
 import { Chip, Button } from "@heroui/react";
 import { Download, Upload } from "lucide-react";
+import type { Doc } from "../services/docsService";
+import DocumentUploadModal from "./DocumentUploadModal";
 
 interface DocumentCardProps {
-    type: 'download' | 'upload';
+    type: "download" | "upload";
+    doc: Doc;
+    onDownload?: (id: string) => void;
+    onUpload?: (id: string, url: string) => void;
 }
 
-const DocumentCard = ({ type }: DocumentCardProps) => {
+const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) => {
+    const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+
+    const handleUploadClick = () => {
+        setIsUploadModalOpen(true);
+    };
+
+    const handleSaveUpload = (url: string) => {
+        onUpload && onUpload(doc._id!, url);
+        setIsUploadModalOpen(false);
+    };
+
     return (
-        <div className='w-full h-auto bg-background3 border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4'>
-            <div className='w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4'>
-                <div className="w-auto h-full flex flex-col justify-start items-start gap-1">
-                    <p className="text-white text-[16px] font-normal">Appointment Letter</p>
-                    <p className="text-gray2 text-[14px] font-normal">08 May, 2025</p>
+        <>
+            <div className="w-full h-auto bg-background3 border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4">
+                <div className="w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4">
+                    <div className="w-auto h-full flex flex-col justify-start items-start gap-1">
+                        <p className="text-white text-[16px] font-normal">{doc.title}</p>
+                        <p className="text-gray2 text-[14px] font-normal">
+                            {doc.date
+                                ? new Date(doc.date).toLocaleDateString("en-US", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                })
+                                : "No date"}
+                        </p>
+                    </div>
+
+
+
+                    {/* Upload / Download Button + Completed Indicator */}
+                    <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
+
+                        {type === "download" ? (
+                            <>
+                                <Chip
+                                    color="default"
+                                    variant="flat"
+                                    className="dark bg-background2 rounded-[8px]"
+                                >
+                                    Download File
+                                </Chip>
+                                <Button
+                                    isIconOnly
+                                    aria-label="Download"
+                                    className="dark bg-background2 hover:bg-background1"
+                                    onClick={() => onDownload && doc._id && onDownload(doc._id)}
+                                >
+                                    <Download size={16} className="text-green-500" />
+                                </Button>
+                            </>
+                        ) : (
+                            <>
+                                <Chip
+                                    color="default"
+                                    variant="flat"
+                                    className="dark bg-background2 rounded-[8px]"
+                                >
+                                    Upload File
+                                </Chip>
+                                <Button
+                                    isIconOnly
+                                    aria-label="Upload"
+                                    className="dark bg-background2 hover:bg-background1"
+                                    onClick={handleUploadClick}
+                                >
+                                    <Upload size={16} className="text-yellow-500" />
+                                </Button>
+                            </>
+                        )}
+
+
+
+                    </div>
                 </div>
-                {
-                    type === 'download' ? (
-                        <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
-                            <Chip color="default" variant="flat" className="dark bg-background2 rounded-[8px]">Download File</Chip>
-                            <Button isIconOnly aria-label="Download" className="dark bg-background2 hover:bg-background1">
-                                <Download size={16} className="text-green-500"/>
-                            </Button>
-                        </div>
-                    ) : (
-                        <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
-                            <Chip color="default" variant="flat" className="dark bg-background2 rounded-[8px]">Upload File</Chip>
-                            <Button isIconOnly aria-label="Upload" className="dark bg-background2 hover:bg-background1">
-                                <Upload size={16} className="text-yellow-500"/>
-                            </Button>
-                        </div>
-                    )
-                }
+                <p className="text-gray2 text-[16px] font-normal">
+                    {doc.status === "Active"
+                        ? "This document is active and available."
+                        : "This document is archived or inactive."}
+                </p>
             </div>
-            <p className="text-gray2 text-[16px] font-normal">
-                Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s.
-            </p>
-        </div>
-    )
-}
+
+
+            {/* Document Upload Modal */}
+            {isUploadModalOpen && (
+                <DocumentUploadModal
+                    isOpen={isUploadModalOpen}
+                    onClose={() => setIsUploadModalOpen(false)}
+                    onSave={handleSaveUpload}
+                    doc={doc}
+                />
+            )}
+        </>
+    );
+};
 
 export default DocumentCard;

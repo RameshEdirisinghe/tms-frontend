@@ -43,7 +43,7 @@ const ProjectCard = ({ project }: { project: Project }) => {
             (project.users ?? []).map((user) => (
               <Avatar
                 key={user._id}
-                src={`https://i.pravatar.cc/150?u=${user._id}`}
+                src={user.profilePic}
                 alt={user.fullName}
                 title={user.fullName}
               />
