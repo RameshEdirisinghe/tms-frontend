@@ -37,7 +37,7 @@ interface ChatBoxProps {
     email: string;
     fullName: string;
   };
-  teamId?: string;
+  teamId?: string | null;
 }
 
 const COLORS = [
@@ -59,7 +59,6 @@ const getColorForName = (name: string) => {
   return COLORS[index];
 };
 
-// Helper to format ISO date to 'MMM d, YYYY'
 const formatDate = (isoString: string): string => {
   const date = new Date(isoString);
   return date.toLocaleDateString('en-US', {
@@ -69,7 +68,6 @@ const formatDate = (isoString: string): string => {
   });
 };
 
-// Helper to format ISO date to 'HH:mm'
 const formatTime = (isoString: string): string => {
   const date = new Date(isoString);
   const hours = date.getHours().toString().padStart(2, '0');
@@ -77,7 +75,6 @@ const formatTime = (isoString: string): string => {
   return `${hours}:${minutes}`;
 };
 
-// Map backend messages to frontend format
 const mapToFrontendMessages = (
   backendMessages: any[],
   currentUserId: string,
@@ -129,7 +126,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Calculate unread count after last read message
   const calculateUnreadCount = (messages: Message[], currentUserId: string): number => {
     const lastReadIndex = messages
       .slice()
@@ -141,7 +137,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       .filter(msg => !msg.readBy.includes(currentUserId)).length;
   };
 
-  // Moved currentChatId declaration before useEffect
   const currentChatId = selectedOption === 'Team' ? teamChatId : adminChatId;
   const messages = selectedOption === 'Team' ? teamMessages : adminMessages;
   const setMessages = selectedOption === 'Team' ? setTeamMessages : setAdminMessages;
@@ -176,6 +171,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           setNoTeamMessage('You are not in any team');
           setTeamMessages([]);
           setTeamUnreadCount(0);
+          setTeamChatId(null);
         } else {
           try {
             const teamChat = await getTeamChat(teamId);
@@ -186,9 +182,10 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setTeamUnreadCount(calculateUnreadCount(mappedTeamMsgs, currentUser._id));
           } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
-              setNoTeamMessage('No messages on team side');
+              setNoTeamMessage('No messages yet');
               setTeamMessages([]);
               setTeamUnreadCount(0);
+              setTeamChatId(null);
             } else {
               throw err;
             }
@@ -204,7 +201,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
 
     fetchChatsAndMessages();
   }, [currentUser._id, teamId]);
-
 
   useEffect(() => {
     if (!currentChatId) return;
@@ -264,31 +260,25 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       }
     };
 
-
     refreshMessages();
-
-    // Set up interval to refresh every 10 seconds
     const intervalId = setInterval(refreshMessages, 10 * 1000);
-
     return () => clearInterval(intervalId);
   }, [currentChatId, currentUser._id, selectedOption, adminChatId, teamChatId]);
 
   useEffect(() => {
-    const markLastUnreadMessage = async () => {
-      if (!currentChatId || switchingChat) return;
+    if (!currentChatId || switchingChat) return;
 
+    const markLastUnreadMessage = async () => {
       const messagesToUpdate = (selectedOption === 'Team' ? teamMessages : adminMessages)
         .slice()
         .reverse()
         .filter(msg => !msg.readBy.includes(currentUser._id));
 
-      const lastUnreadMessage = messagesToUpdate[0]; 
+      const lastUnreadMessage = messagesToUpdate[0];
 
       if (lastUnreadMessage) {
         try {
           await markMessageAsRead(lastUnreadMessage._id, currentUser._id);
-
-
           const updatedMessages = (selectedOption === 'Team' ? teamMessages : adminMessages).map(msg =>
             msg._id === lastUnreadMessage._id
               ? { ...msg, readBy: [...msg.readBy, currentUser._id] }
@@ -312,13 +302,22 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
   }, [selectedOption, currentChatId, currentUser._id, teamMessages, adminMessages, switchingChat]);
 
   const handleSend = async () => {
-    if (!input.trim() || !currentChatId) return;
+    if (!input.trim()) return;
 
     try {
+      let chatId = currentChatId;
+      if (selectedOption === 'Team' && !chatId && teamId) {
+        chatId = teamId; // Use teamId as chatId for new team chat
+      }
+      if (!chatId) {
+        setError('No chat available to send message');
+        return;
+      }
+
       const dto = {
         sender: currentUser._id,
         content: input,
-        chat: currentChatId,
+        chat: chatId,
       };
       const newBackendMsg = await sendMessage(dto);
 
@@ -335,10 +334,19 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(new Date().toISOString()),
         time: formatTime(new Date().toISOString()),
-        readBy: [currentUser._id], 
+        readBy: [currentUser._id],
       };
       setMessages((prev) => [...prev, newMsg]);
 
+      if (selectedOption === 'Team' && !teamChatId) {
+        try {
+          const teamChat = await getTeamChat(teamId!);
+          setTeamChatId(teamChat._id);
+          setNoTeamMessage(null);
+        } catch (err) {
+          console.error('Failed to fetch new team chat:', err);
+        }
+      }
 
       if (selectedOption === 'Team') {
         setTeamUnreadCount(calculateUnreadCount([...teamMessages, newMsg], currentUser._id));
@@ -381,7 +389,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
 
   return (
     <div className="w-full max-w-md h-[500px] bg-background2 rounded-[16px] border border-stroke flex flex-col overflow-hidden">
-      {/* Chat Header */}
       <div className="px-3 pt-3 flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-white text-xl font-semibold">
@@ -441,7 +448,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         <div className="border-b border-stroke"></div>
       </div>
 
-      {/* Tooltip */}
       {tooltip && (
         <div
           className="fixed bg-primary text-white text-xs rounded py-1 px-2 z-50 transition-opacity duration-200"
@@ -451,7 +457,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         </div>
       )}
 
-      {/* Messages */}
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto px-4 pb-4 pt-2 flex flex-col gap-2 scrollbar-thin"
@@ -522,7 +527,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         )}
       </div>
 
-      {/* Input */}
       {!loading && !error && (
         <div className="mb-3 mx-3 p-2 flex items-end gap-1 bg-background3 border border-gray3 rounded-2xl">
           <textarea
@@ -544,10 +548,12 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
               }
             }}
             rows={1}
+            disabled={selectedOption === 'Team' && noMessagesText === 'You are not in any team'}
           />
           <button
             onClick={handleSend}
             className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center hover:bg-primaryShade transition-all text-white"
+            disabled={selectedOption === 'Team' && noMessagesText === 'You are not in any team'}
           >
             <ArrowRight size={20} />
           </button>
