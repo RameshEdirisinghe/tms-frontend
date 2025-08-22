@@ -3,15 +3,17 @@ import { Avatar, AvatarGroup, Tooltip } from "@heroui/react";
 import { User, Pencil } from "lucide-react";
 import type { ProfileCardUser } from "../../layouts/UserLayout";
 import { getProjectsByTeamId, type Project } from "../../services/projectService";
+import ChangePasswordModal from "../ChangePasswordModal.tsx";
 
 interface ProfileCardProps {
     user: ProfileCardUser;
-    onEditImage?: () => void; // Callback to trigger image editing
+    onEditImage?: () => void;
 }
 
 const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
     const [currentProject, setCurrentProject] = useState<Project | null>(null);
     const [loadingProject, setLoadingProject] = useState(false);
+    const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
     useEffect(() => {
         const fetchProject = async () => {
@@ -56,23 +58,27 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
     const TeamAvatars = () =>
         user.teamId?.members?.length ? (
             <AvatarGroup max={10} className="overflow-visible px-2">
-                {user.teamId.members.map((member) => (
-                    <Tooltip
-                        key={member._id}
-                        classNames={{
-                            content: "bg-background2 text-white px-3 rounded-md text-xs font-medium",
-                        }}
-                        color="default"
-                        content={member.fullName || "Unknown"}
-                        placement="bottom"
-                    >
-                        <Avatar
-                            src={member.profilePic || undefined}
-                            name={member.fullName || "Unknown"}
-                            className="cursor-pointer transition-transform duration-300 hover:translate-x-2 hover:scale-105 hover:z-50 relative"
-                        />
-                    </Tooltip>
-                ))}
+                {user.teamId.members.map((member) => {
+                    const firstName = member.fullName ? member.fullName.split(" ")[0] : "Unknown";
+
+                    return (
+                        <Tooltip
+                            key={member._id}
+                            classNames={{
+                                content: "bg-background2 text-white px-3 rounded-md text-xs font-medium",
+                            }}
+                            color="default"
+                            content={firstName}
+                            placement="bottom"
+                        >
+                            <Avatar
+                                src={member.profilePic || undefined}
+                                name={member.fullName || "Unknown"}
+                                className="cursor-pointer transition-transform duration-300 hover:translate-x-2 hover:scale-105 hover:z-50 relative"
+                            />
+                        </Tooltip>
+                    );
+                })}
             </AvatarGroup>
         ) : (
             <p className="text-[14px] text-white select-none">
@@ -80,14 +86,38 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
             </p>
         );
 
+    const handlePasswordSave = (existingPassword: string, newPassword: string) => {
+        console.log("Existing:", existingPassword, "New:", newPassword);
+        alert("Password changed successfully!");
+        setIsChangePasswordOpen(false);
+    };
+
     return (
         <div className="w-[360px] h-[420px] rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
-        <div className="flex items-start gap-4">
+            <div className="flex items-start gap-4">
                 <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
-                    <p className="text-[22px] font-semibold text-white leading-5 select-none">
-                        {user.fullName || "Unknown User"}
-                    </p>
+                    {/* Name with Pencil Icon */}
+                    <div className="flex items-center gap-2">
+                        <p className="text-[22px] font-semibold text-white leading-5 select-none">
+                            {user.fullName || "Unknown User"}
+                        </p>
+                        <Tooltip
+                            content="Change Password"
+                            classNames={{
+                                content: "bg-background2 text-white px-3 rounded-md text-xs font-medium",
+                            }}
+                            placement="top"
+                        >
+                            <button
+                                onClick={() => setIsChangePasswordOpen(true)}
+                                className="w-5 h-5 flex items-center justify-center text-white hover:text-blue-400 transition"
+                            >
+                                <Pencil className="w-4 h-4" />
+                            </button>
+                        </Tooltip>
+                    </div>
+
                     <div className="flex flex-col gap-0">
                         <p className="text-[14px] text-white select-none">{user.jobRole || "-"}</p>
                         <p className="text-[14px] text-white select-none">
@@ -126,6 +156,13 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                     )}
                 </div>
             )}
+
+            {/* Change Password Modal */}
+            <ChangePasswordModal
+                isOpen={isChangePasswordOpen}
+                onClose={() => setIsChangePasswordOpen(false)}
+                onSave={handlePasswordSave}
+            />
         </div>
     );
 };

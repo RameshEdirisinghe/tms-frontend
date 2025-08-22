@@ -26,30 +26,44 @@ export interface LoginResponse {
 
 export const authService = {
     login: async (data: Login): Promise<LoginResponse> => {
-        const res = await api.post<LoginResponse>("/auth/login", data, { withCredentials: true });
+        const res = await api.post<LoginResponse>("/auth/login", data, {withCredentials: true});
         localStorage.setItem("userId", res.data.user.id);
         localStorage.setItem("companyId", res.data.user.userId);
+        localStorage.setItem("email", res.data.user.email);
 
         return res.data;
     },
 
     forgotPassword: async (email: string): Promise<{ message: string }> => {
-        const res = await api.post("/auth/forgot-password", { email });
+        const res = await api.post("/auth/forgot-password", {email});
         return res.data;
     },
 
     verifyResetCode: async (email: string, code: string): Promise<{ message: string }> => {
-        const res = await api.post("/auth/verify-reset-code", { email, code });
+        const res = await api.post("/auth/verify-reset-code", {email, code});
         return res.data;
     },
 
     resetPassword: async (email: string, code: string, newPassword: string): Promise<{ message: string }> => {
-        const res = await api.post("/auth/reset-password", { email, code, newPassword });
+        const res = await api.post("/auth/reset-password", {email, code, newPassword});
         return res.data;
     },
 
     logout: async (): Promise<{ message: string }> => {
-        const res = await api.post("/auth/logout", null, { withCredentials: true });
+        const res = await api.post("/auth/logout", null, {withCredentials: true});
+        return res.data;
+    },
+
+    updatePassword: async (
+        email: string,
+        existingPassword: string,
+        newPassword: string
+    ): Promise<{ message: string }> => {
+        const res = await api.post("/auth/update-password", {
+            email,
+            existingPassword,
+            newPassword,
+        });
         return res.data;
     },
 };
