@@ -17,7 +17,6 @@ interface ActivityGridProps {
 }
 
 const ActivityGrid = ({ year = new Date().getFullYear(), activityData = [] }: ActivityGridProps) => {
-    console.log("Performance data:", activityData)
 
     const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0)
     const days = isLeapYear(year) ? 366 : 365

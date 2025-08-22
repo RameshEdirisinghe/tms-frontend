@@ -1,12 +1,22 @@
 import api from '../api/axios';
 
 export interface Project {
+  _id: string;
+  title: string;
+  description?: string;
+  teams?: Array<{
     _id: string;
-    title: string;
-    description?: string;
-    supervisorId?: string;
-    teams?: string[];
-    status?: string;
+    name: string;
+    supervisorId?: { _id: string; fullName: string };
+  }>;
+  users?: Array<{
+      profilePic: string | undefined; _id: string; userId: string; email: string; fullName: string
+  }>;
+  assignedAt?: string;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  completedAt?: string;
 }
 
 export const addProject = async (project: {
@@ -32,6 +42,11 @@ export const getProjectsByTeamId = async (teamId: string): Promise<Project[]> =>
     return response.data;
 };
 
+export const getProjectsByUserId = async (userId: string): Promise<Project[]> => {
+    const response = await api.get(`/projects/user/${userId}`);
+    return response.data;
+};
+
 export const updateProject = async (
     id: string,
     projectData: Partial<Project>
@@ -50,6 +65,16 @@ export const addTeamsToProject = async (
     return response.data;
 };
 
+export const addUsersToProject = async (
+    projectId: string,
+    userIds: string[]
+): Promise<Project> => {
+    const response = await api.patch(`/projects/${projectId}/users`, {
+        userIds,
+    });
+    return response.data;
+};
+
 export const removeTeamFromProject = async (
     projectId: string,
     teamId: string
@@ -60,7 +85,22 @@ export const removeTeamFromProject = async (
     return response.data;
 };
 
+export const removeUserFromProject = async (
+    projectId: string,
+    userId: string
+): Promise<Project> => {
+    const response = await api.patch(`/projects/${projectId}/remove-user`, {
+        userId,
+    });
+    return response.data;
+};
+
 export const deleteProject = async (id: string): Promise<{ message: string }> => {
     const response = await api.delete(`/projects/${id}`);
+    return response.data;
+};
+
+export const completeProject = async (id: string): Promise<Project> => {
+    const response = await api.patch(`/projects/${id}/complete`);
     return response.data;
 };
