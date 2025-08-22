@@ -9,7 +9,9 @@ export interface Project {
     name: string;
     supervisorId?: { _id: string; fullName: string };
   }>;
-  users?: Array<{ _id: string; userId: string; email: string; fullName: string }>;
+  users?: Array<{
+      profilePic: string | undefined; _id: string; userId: string; email: string; fullName: string
+  }>;
   assignedAt?: string;
   status?: string;
   createdAt?: string;

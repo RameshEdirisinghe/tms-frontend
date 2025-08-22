@@ -1,6 +1,7 @@
 import api from '../api/axios'; 
 
 interface User {
+  id(id: any): unknown;
   _id?: string;
   userId?: string;
   email: string;

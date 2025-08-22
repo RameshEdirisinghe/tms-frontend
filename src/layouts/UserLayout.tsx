@@ -69,10 +69,6 @@ const UserLayout = () => {
                 fullName: userData.fullName || 'User',
             });
 
-            if (userData.userId) {
-                localStorage.setItem("userId", userData.userId);
-            }
-
             if (!userData.profilePic) {
                 setShowImageModal(true);
             }
