@@ -13,7 +13,7 @@ import {
 } from "@heroui/react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
-// import { createTeam, updateTeam } from "../../../services/teamService"; // Assuming similar service structure
+import { createTeam } from "../../../services/teamService";
 import { getAllUsers } from "../../../services/userService";
 
 const INPUT_STYLES = {
@@ -28,15 +28,13 @@ const teamSchema = Yup.object().shape({
 
 const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module, callBack }) => {
   const [loading, setIsLoading] = useState(false);
-  const [users, setUsers] = useState([]); // To store available users for supervisor and members
+  const [users, setUsers] = useState([]);
 
-  // Fetch users for supervisor and members selection
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const response = await getAllUsers(); // Assuming getAllUsers returns a list of users
+        const response = await getAllUsers();
         setUsers(response);
-        console.log(response)
       } catch (error) {
         console.error("Error fetching users:", error);
         addToast({
@@ -54,64 +52,67 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
 
   const initialValuesTeam = {
     name: type === "edit" && selectedItem 
-        ? selectedItem.name || "" 
-        : "",
+      ? selectedItem.name || "" 
+      : "",
     supervisorId: type === "edit" && selectedItem 
-        ? selectedItem.supervisorId || "" 
-        : "",
+      ? selectedItem.supervisorId?._id || "" 
+      : "",
     members: type === "edit" && selectedItem 
-        ? selectedItem.members || [] 
-        : [],
-  };
+      ? selectedItem.members.map(m => m._id) 
+      : [],
+  }
 
   const handleCreateTeam = async (values, { setSubmitting, resetForm }) => {
-
     console.log(values)
-    // setIsLoading(true);
-    // try {
-    //   const submittedData = {
-    //     ...values,
-    //     supervisorId: values.supervisorId || undefined,
-    //     members: values.members.length > 0 ? values.members : undefined,
-    //   };
+    setIsLoading(true);
+    try {
+      const submittedData = {
+        ...values,
+        supervisorId: values.supervisorId || undefined,
+        members: values.members.length > 0 ? values.members : undefined,
+      };
 
-    //   const res = type === "create"
-    //     ? await createTeam(submittedData)
-    //     : await updateTeam(selectedItem?._id, submittedData);
+      console.log(submittedData)
 
-    //   if (res) {
-    //     addToast({
-    //       title: "Successful",
-    //       description: `Team ${values.name} ${type}ed successfully!`,
-    //       color: "success",
-    //       variant: "flat",
-    //     });
-    //     callBack();
-    //     onOpenChange(false);
-    //     resetForm();
-    //     return;
-    //   }
-    //   addToast({
-    //     title: "Error",
-    //     description: `Team ${values.name} ${type}ed unsuccessfully!`,
-    //     color: "danger",
-    //     variant: "flat",
-    //   });
+      // const res = type === "create"
+      //   ? await createTeam(submittedData)
+      //   : await updateTeam(selectedItem?._id, submittedData);
 
-    //   resetForm();
-    //   onOpenChange(false);
-    // } catch (error) {
-    //   console.error("Submission error:", error);
-    //   addToast({
-    //     title: "Error",
-    //     description: "An error occurred while processing the team.",
-    //     color: "danger",
-    //     variant: "flat",
-    //   });
-    // } finally {
-    //   setSubmitting(false);
-    //   setIsLoading(false);
-    // }
+      const res = await createTeam(submittedData);
+
+      if (res) {
+        addToast({
+          title: "Successful",
+          description: `Team ${values.name} ${type}ed successfully!`,
+          color: "success",
+          variant: "flat",
+        });
+        callBack();
+        onOpenChange(false);
+        resetForm();
+        return;
+      }
+      addToast({
+        title: "Error",
+        description: `Team ${values.name} ${type}ed unsuccessfully!`,
+        color: "danger",
+        variant: "flat",
+      });
+
+      resetForm();
+      onOpenChange(false);
+    } catch (error) {
+      console.error("Submission error:", error);
+      addToast({
+        title: "Error",
+        description: "An error occurred while processing the team.",
+        color: "danger",
+        variant: "flat",
+      });
+    } finally {
+      setSubmitting(false);
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -181,7 +182,7 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
                                         key={user._id}
                                         value={user._id}
                                         classNames={{
-                                        base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
+                                          base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
                                         }}
                                     >
                                         {user.fullName}
@@ -200,40 +201,57 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
                     <div>
                         <Field name="members">
                         {({ field, form }) => {
-                            const membersArray = Array.isArray(field.value) ? field.value : [];
+                            const membersArray = type === 'create'? 
+                              Array.isArray(field.value) 
+                                ? field.value 
+                                : [] : 
+                              field.value.map(item => item._id || null)
                             return (
-                            <Select
-                                classNames={{
-                                base: "w-full dark",
-                                trigger: "h-14 !bg-background2 border-1 border-stroke !text-gray1",
-                                label: "hidden",
-                                listbox: "",
-                                popoverContent: "bg-background1",
-                                }}
-                                placeholder="Select Members"
-                                selectionMode="multiple"
-                                // Map currently selected members to an array of values
-                                selectedKeys={membersArray}
-                                onSelectionChange={(keys) => {
-                                const values = Array.from(keys);
-                                // Update Formik field directly with the array of selected IDs
-                                form.setFieldValue("members", values);
-                                }}
-                            >
-                                {users
-                                .filter((user) => user.userRole === "User" && user.teamId == null)
-                                .map((user) => (
-                                    <SelectItem
-                                    key={user._id}
-                                    value={user._id}
-                                    classNames={{
-                                        base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
-                                    }}
-                                    >
-                                    {user.fullName}
-                                    </SelectItem>
-                                ))}
-                            </Select>
+                              <Select
+                                  classNames={{
+                                    base: "w-full dark",
+                                    trigger: "h-14 !bg-background2 border-1 border-stroke !text-gray1",
+                                    label: "hidden",
+                                    listbox: "",
+                                    popoverContent: "bg-background1",
+                                  }}
+                                  placeholder="Select Members"
+                                  selectionMode="multiple"
+                                  selectedKeys={field.value}
+                                  onSelectionChange={(keys) => {
+                                    const values = Array.from(keys);
+                                    form.setFieldValue("members", values);
+                                  }}
+                              >
+                                  { type === "create" 
+                                    ? users
+                                        .filter((user) => user.userRole === "User" && user.teamId == null)
+                                        .map((user) => (
+                                          <SelectItem
+                                            key={user._id}
+                                            value={user._id}
+                                            classNames={{
+                                              base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
+                                            }}
+                                            >
+                                            {user.fullName}
+                                          </SelectItem>
+                                        )) 
+                                    : users
+                                      .filter((user) => user.userRole === "User")
+                                      .map((user) => (
+                                        <SelectItem
+                                          key={user._id}
+                                          value={user._id}
+                                          classNames={{
+                                            base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
+                                          }}
+                                          >
+                                          {user.fullName}
+                                        </SelectItem>
+                                      ))
+                                  }
+                              </Select>
                             );
                         }}
                         </Field>
