@@ -28,6 +28,7 @@ export const getCurrentUser = async (): Promise<User> => {
 };
 
 export const updateCurrentUser = async (data: Partial<User>) => {
+  console.log(data)
   const response = await api.patch('/users/me', data);
   return response.data;
 };
@@ -48,6 +49,8 @@ export const getUserById = async (userId: string) => {
 };
 
 export const updateUser = async (userId: string, data: Partial<User>) => {
+  console.log(userId)
+  console.log(data)
   const response = await api.patch(`/users/${userId}`, data);
   return response.data;
 };

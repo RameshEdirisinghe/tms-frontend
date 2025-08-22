@@ -45,18 +45,19 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type,
     jobRole: type === "edit" && selectedItem ? selectedItem.jobRole || "" : "",
     position: type === "edit" && selectedItem ? selectedItem.position || "" : "",
     userRole: type === "edit" && selectedItem ? selectedItem.userRole || "" : "",
-    password: type === "create" ? "" : undefined,
+    password: type === "create" ? "password123" : undefined,
   }
 
   const handleCreateProduct = async (values, { setSubmitting, resetForm }) => {
     setIsLoading(true)
     try {
+      if (type === "edit") delete values.password
       const submittedData = {
         ...values,
         jobRole: jobRoles.find((role) => role.value === values.jobRole)?.value || values.jobRole,
         position: positions.find((p) => p.value === values.position)?.value || values.position,
         userRole: userRoles.find((role) => role.value === values.userRole)?.value || values.userRole,
-        password: "password123".toString(),
+        _id: selectedItem?._id
       }
 
       const res = type === "create" 
