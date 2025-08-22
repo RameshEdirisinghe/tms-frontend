@@ -14,18 +14,33 @@ export interface Team {
     members?: TeamMember[];
 }
 
-// export const addTeam = async (project: {
-//     title: string;
-//     description?: string;
-// }): Promise<Team> => {
-//     const response = await api.post('/teams', project);
-//     return response.data;
-// };
+export interface TeamName {
+    name: string;
+}
+
+export const createTeam = async ( team: Team ): Promise<Team> => {
+    const response = await api.post('/teams', team);
+    return response.data;
+};
 
 export const getTeams = async (): Promise<Team[]> => {
     const response = await api.get('/teams');
-    // console.log(response.data)
-    // console.log(typeof response.data)
+    return response.data;
+};
+
+export const updateTeam = async ( id: string, teamData: Partial<Team> ): Promise<Team> => {
+    const response = await api.patch(`/teams/${id}/update-supervisor-members`, teamData);
+    return response.data;
+};
+
+export const updateTeamName = async ( id: string, name: TeamName ): Promise<Team> => {
+    const response = await api.patch(`/teams/${id}/name`, name);
+    return response.data;
+};
+
+export const deleteTeam = async (id: string): Promise<Team> => {
+    console.log(id)
+    const response = await api.delete(`/teams/${id}`);
     return response.data;
 };
 
@@ -39,15 +54,4 @@ export const getTeams = async (): Promise<Team[]> => {
 //     return response.data;
 // };
 
-// export const updateTeam = async (
-//     id: string,
-//     projectData: Partial<Team>
-// ): Promise<Team> => {
-//     const response = await api.patch(`/teams/${id}`, projectData);
-//     return response.data;
-// };
 
-// export const deleteTeam = async (id: string): Promise<{ message: string }> => {
-//     const response = await api.delete(`/teams/${id}`);
-//     return response.data;
-// };
