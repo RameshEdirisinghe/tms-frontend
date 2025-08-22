@@ -305,17 +305,21 @@ const CreateEditUserModal = ({ isOpen, onOpenChange, selectedItem, module, type,
                               setFieldValue("userRole", value)
                             }}
                           >
-                            {userRoles.map((role) => (
-                              <SelectItem
-                                key={role.value}
-                                value={role.value}
-                                classNames={{
-                                  base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
-                                }}
-                              >
-                                {role.label}
-                              </SelectItem>
-                            ))}
+                            {
+                              userRoles
+                              .map((role) => (
+                                <SelectItem
+                                  key={role.value}
+                                  value={role.value}
+                                  className={`${ selectedItem?.userRole !== 'SuperAdmin' && role.value === 'SuperAdmin' && 'hidden'}`}
+                                  classNames={{
+                                    base: "!bg-background1 !border-b-1 !border-none hover:!bg-background2 !rounded-[6px] !text-gray1",
+                                  }}
+                                >
+                                  {role.label}
+                                </SelectItem>
+                              ))
+                            }
                           </Select>
                         )}
                       </Field>
