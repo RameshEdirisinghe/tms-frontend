@@ -1,26 +1,64 @@
-import {Chip, Button} from "@heroui/react"
+import { Chip, Button } from "@heroui/react";
+import { Calendar, Users } from "lucide-react";
+import type { Announcement } from "../services/announcementService";
 
-const AnnouncementCard = () => {
-  return (
-    <div className='w-full h-auto bg-background3 border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4'>
-        <div className='w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4'>
-            <p className="text-white text-[16px] font-normal">Residue BBQ Party</p>
-            <Chip color="secondary" variant="flat" className="dark">Event</Chip>
-        </div>
-        <p className="text-gray2 text-[16px] font-normal">
-            Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.
-        </p>
-        <div className='w-full h-auto flex flex-row justify-between items-center'>
-            <div className='w-auto h-auto fle flex-col justify-center items-center'>
-                <p className="text-gray2 text-[14px] font-normal">On - Jun 27, 2025</p>
-                <p className="text-gray2 text-[14px] font-normal">To - All Members</p>
-            </div>
-            <Button size="sm" className="dark !border-1 !border-stroke rounded-[8px] bg-background3 hover:bg-background1">
-                Mark as Read
-            </Button>
-        </div>
-    </div>
-  )
+interface AnnouncementCardProps {
+    announcement: Announcement;
 }
 
-export default AnnouncementCard
+const AnnouncementCard: React.FC<AnnouncementCardProps> = ({ announcement }) => {
+    const formattedDate = announcement.createdAt
+        ? new Date(announcement.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+        })
+        : "N/A";
+
+    return (
+        <div className="w-full bg-background3 border border-stroke rounded-2xl p-5 flex flex-col gap-4 shadow-md hover:shadow-lg transition-shadow duration-200">
+            {/* Header */}
+            <div className="w-full flex justify-between items-center border-b border-stroke pb-3">
+                <h3 className="text-white text-lg font-semibold truncate">
+                    {announcement.title}
+                </h3>
+                <Chip
+                    color="secondary"
+                    variant="flat"
+                    size="sm"
+                    className="!bg-primary !text-white"
+                >
+                    Event
+                </Chip>
+            </div>
+
+            {/* Description */}
+            <p className="text-gray2 text-sm leading-relaxed">
+                {announcement.description}
+            </p>
+
+            {/* Footer */}
+            <div className="w-full flex justify-between items-center">
+                <div className="flex flex-col text-left gap-1">
+                    <div className="flex items-center gap-2 text-gray2 text-xs">
+                        <Calendar size={14} className="text-primary" />
+                        <span>{formattedDate}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-gray2 text-xs">
+                        <Users size={14} className="text-primary" />
+                        <span>{announcement.teamId ? `Team ${announcement.teamId}` : "All Members"}</span>
+                    </div>
+                </div>
+
+                <Button
+                    size="sm"
+                    className="!border !border-stroke rounded-lg bg-background3 hover:bg-background1 text-gray1 hover:text-white transition-colors"
+                >
+                    Mark as Read
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+export default AnnouncementCard;

@@ -42,7 +42,7 @@ export const getAllUsers = async () => {
   return response.data;
 };
 
-export const getUserById = async (userId: string) => {
+export const getUserById = async (userId: string | null) => {
   const response = await api.get(`/users/${userId}`);
   return response.data;
 };

@@ -14,20 +14,32 @@ interface DocumentCardProps {
 const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) => {
     const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
-    const handleUploadClick = () => {
-        setIsUploadModalOpen(true);
-    };
+    const handleUploadClick = () => setIsUploadModalOpen(true);
 
     const handleSaveUpload = (url: string) => {
-        onUpload && onUpload(doc._id!, url);
+        onUpload?.(doc._id!, url);
         setIsUploadModalOpen(false);
+    };
+
+    const handleDownload = () => {
+        if (doc.isDownloadable && doc.documentPath) {
+            const link = document.createElement("a");
+            link.href = doc.documentPath;
+            link.target = "_blank";
+            link.download = doc.title || "document";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } else {
+            doc._id && onDownload?.(doc._id);
+        }
     };
 
     return (
         <>
             <div className="w-full h-auto bg-background3 border-1 border-stroke rounded-[16px] flex flex-col justify-start items-center p-4 gap-4">
-                <div className="w-full h-auto flex flex-row justify-between items-center border-b-1 border-stroke pb-4">
-                    <div className="w-auto h-full flex flex-col justify-start items-start gap-1">
+                <div className="w-full flex justify-between items-center border-b-1 border-stroke pb-4">
+                    <div className="flex flex-col gap-1">
                         <p className="text-white text-[16px] font-normal">{doc.title}</p>
                         <p className="text-gray2 text-[14px] font-normal">
                             {doc.date
@@ -40,25 +52,18 @@ const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) =>
                         </p>
                     </div>
 
-
-
-                    {/* Upload / Download Button + Completed Indicator */}
-                    <div className="w-auto h-full flex flex-row justify-end items-center gap-4">
-
+                    <div className="flex flex-row items-center gap-3">
+                        {/* Upload / Download Chip */}
                         {type === "download" ? (
                             <>
-                                <Chip
-                                    color="default"
-                                    variant="flat"
-                                    className="dark bg-background2 rounded-[8px]"
-                                >
+                                <Chip color="default" variant="flat" className="dark bg-background2 rounded-[8px] font-semibold">
                                     Download File
                                 </Chip>
                                 <Button
                                     isIconOnly
                                     aria-label="Download"
                                     className="dark bg-background2 hover:bg-background1"
-                                    onClick={() => onDownload && doc._id && onDownload(doc._id)}
+                                    onClick={handleDownload}
                                 >
                                     <Download size={16} className="text-green-500" />
                                 </Button>
@@ -68,9 +73,9 @@ const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) =>
                                 <Chip
                                     color="default"
                                     variant="flat"
-                                    className="dark bg-background2 rounded-[8px]"
+                                    className={`dark bg-background2 rounded-[8px] font-semibold ${doc.documentPath ? "text-primary" : ""}`}
                                 >
-                                    Upload File
+                                    {doc.documentPath ? "Uploaded" : "Upload File"}
                                 </Chip>
                                 <Button
                                     isIconOnly
@@ -83,10 +88,17 @@ const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) =>
                             </>
                         )}
 
-
-
+                        {/* Status Chip */}
+                        <Chip
+                            color="default"
+                            variant="flat"
+                            className={`rounded-[8px] font-semibold ${doc.status === "Active" ? "bg-primary text-white" : "bg-red-900 text-white"}`}
+                        >
+                            {doc.status === "Active" ? "Active" : "Disabled"}
+                        </Chip>
                     </div>
                 </div>
+
                 <p className="text-gray2 text-[16px] font-normal">
                     {doc.status === "Active"
                         ? "This document is active and available."
@@ -94,8 +106,6 @@ const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) =>
                 </p>
             </div>
 
-
-            {/* Document Upload Modal */}
             {isUploadModalOpen && (
                 <DocumentUploadModal
                     isOpen={isUploadModalOpen}
