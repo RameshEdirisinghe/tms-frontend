@@ -34,6 +34,19 @@ interface CreateMessageDto {
   chat: string; 
 }
 
+interface CreateChatDto {
+  chatType: string;
+  users: string[];
+  teamId: string;
+  isDeleted: boolean;
+}
+
+interface Team {
+  _id: string;
+  name: string;
+  members: string[];
+}
+
 // Fetch team chat by teamId
 export const getTeamChat = async (teamId: string): Promise<Chat> => {
   const response = await api.get(`/chat/team/${teamId}`);
@@ -52,9 +65,35 @@ export const getMessagesByChat = async (chatId: string): Promise<Message[]> => {
   return response.data;
 };
 
+// Create a team chat
+export const createTeamChat = async (teamId: string): Promise<Chat> => {
+  const teamResponse = await api.get(`/teams/${teamId}`);
+  const team: Team = teamResponse.data;
+  const createChatDto: CreateChatDto = {
+    chatType: 'Admin_Team',
+    users: team.members,
+    teamId,
+    isDeleted: false,
+  };
+  const response = await api.post('/chat', createChatDto);
+  return response.data;
+};
+
 // Send a new message
-export const sendMessage = async (dto: CreateMessageDto): Promise<Message> => {
-  const response = await api.post('/messages', dto);
+export const sendMessage = async (dto: CreateMessageDto , teamId: string): Promise<Message> => {
+  let chatId = dto.chat;
+  try {
+    await getTeamChat(teamId);
+  } catch (error) {
+    if (error.response?.status === 404) {
+      const newChat = await createTeamChat(chatId);
+      chatId = newChat._id;
+    } else {
+      throw error;
+    }
+  }
+  const updatedDto = { ...dto, chat: chatId };
+  const response = await api.post('/messages', updatedDto);
   return response.data;
 };
 
