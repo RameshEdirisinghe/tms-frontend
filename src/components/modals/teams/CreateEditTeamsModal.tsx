@@ -50,8 +50,6 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
     }
   }, [isOpen]);
 
-  console.log(selectedItem)
-
   const initialValuesTeam = {
     name: type === "edit" && selectedItem 
       ? selectedItem.name || "" 
@@ -65,7 +63,6 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
   }
 
   const handleCreateTeam = async (values, { setSubmitting, resetForm }) => {
-    console.log(values)
     setIsLoading(true);
     try {
       const submittedData = {
@@ -73,8 +70,6 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
         supervisorId: values.supervisorId || undefined,
         members: values.members.length > 0 ? values.members : undefined,
       };
-
-      console.log(submittedData)
 
       const res = type === "create"
         ? await createTeam(submittedData)
@@ -242,7 +237,7 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
                                           </SelectItem>
                                         )) 
                                     : users
-                                      .filter((user) => user.userRole === "User" && user.teamId == selectedItem?._id)
+                                      .filter((user) => user.userRole === "User" && user.teamId == selectedItem?._id || user.userRole === "User" && user.teamId === null)
                                       .map((user) => (
                                         <SelectItem
                                           key={user._id}

@@ -13,7 +13,6 @@ import {
   DropdownMenu,
   DropdownItem,
   Chip,
-  User,
   Pagination,
   useDisclosure,
 } from "@heroui/react"
@@ -28,6 +27,7 @@ import CreateEditProjectModal from "../modals/projects/CreateEditProjectModal"
 import CreateEditUserModal from "../modals/user/CreateEditUserModal"
 import ViewUserModal from "../modals/user/ViewUserModal"
 import CreateEditTeamModal from "../modals/teams/CreateEditTeamsModal"
+import ViewTeamModal from "../modals/teams/ViewTeamModal"
 
 function capitalize(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""
@@ -575,6 +575,12 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
               module={tableFor}
               type={modalType}
               callBack={callBack}
+            />
+            <ViewTeamModal
+              isOpen={isViewModalOpen}
+              onOpenChange={onViewModalOpenChange}
+              selectedItem={selectedItem}
+              module={tableFor}
             />
           </>
         ) : null
