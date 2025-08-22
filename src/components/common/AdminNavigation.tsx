@@ -5,17 +5,13 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Avatar } from "@heroui/react"
 
 const AdminNavigation = () => {
-
     const { pathname } = useLocation()
     const navigate = useNavigate()
-
     const handleNavigation = (path: string): void => {
         if (pathname !== path) {
             navigate(path)
         }
     }
-
-    console.log(pathname.split('/')[2])
 
     return (
         <div className='w-full h-full flex flex-col justify-start items-center gap-4'>

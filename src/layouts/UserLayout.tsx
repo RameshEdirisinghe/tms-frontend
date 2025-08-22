@@ -69,6 +69,10 @@ const UserLayout = () => {
                 fullName: userData.fullName || 'User',
             });
 
+            if (userData.userId) {
+                localStorage.setItem("userId", userData.userId);
+            }
+
             if (!userData.profilePic) {
                 setShowImageModal(true);
             }
@@ -102,11 +106,7 @@ const UserLayout = () => {
             />
             <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-start gap-4 py-4">
                 <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
-                    <ProfileCard
-                        user={profileUser}
-                        onEditImage={() => setShowImageModal(true)}
-                    />
-
+                    <ProfileCard user={profileUser} />
                     {profileUser.teamId && (
                         <ChatBox currentUser={chatUser} teamId={profileUser.teamId._id} />
                     )}
