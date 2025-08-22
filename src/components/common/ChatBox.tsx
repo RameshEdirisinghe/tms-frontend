@@ -203,67 +203,72 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
   }, [currentUser._id, teamId]);
 
   useEffect(() => {
-    if (!currentChatId) return;
+    if (!adminChatId && !teamChatId) return;
 
     const refreshMessages = async () => {
-      try {
-        const currentBackendMsgs = await getMessagesByChat(currentChatId);
-        const currentMappedMsgs = mapToFrontendMessages(currentBackendMsgs, currentUser._id, currentUser);
-        const scrollPosition = scrollRef.current?.scrollTop || 0;
-        const isScrolledToBottom =
-          scrollRef.current &&
-          scrollPosition + scrollRef.current.clientHeight >= scrollRef.current.scrollHeight - 10;
+      // Track if current chat is at bottom for scrolling
+      const scrollPosition = scrollRef.current?.scrollTop || 0;
+      const isScrolledToBottom =
+        scrollRef.current &&
+        scrollPosition + scrollRef.current.clientHeight >= scrollRef.current.scrollHeight - 10;
 
-        if (selectedOption === 'Team') {
-          setTeamMessages(currentMappedMsgs);
-          setTeamUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
-        } else {
-          setAdminMessages(currentMappedMsgs);
-          setAdminUnreadCount(calculateUnreadCount(currentMappedMsgs, currentUser._id));
-        }
-
-        if (scrollRef.current) {
-          if (isScrolledToBottom) {
-            scrollRef.current.scrollTo({
-              top: scrollRef.current.scrollHeight,
-              behavior: 'smooth',
-            });
+      // Refresh team chat messages
+      if (teamChatId) {
+        try {
+          const teamBackendMsgs = await getMessagesByChat(teamChatId);
+          const mappedTeamMsgs = mapToFrontendMessages(teamBackendMsgs, currentUser._id, currentUser);
+          setTeamMessages(mappedTeamMsgs);
+          setTeamUnreadCount(calculateUnreadCount(mappedTeamMsgs, currentUser._id));
+        } catch (err) {
+          if (axios.isAxiosError(err) && err.response?.status === 404) {
+            setTeamMessages([]);
+            setTeamUnreadCount(0);
+            setNoTeamMessage('No messages yet');
           } else {
-            scrollRef.current.scrollTop = scrollPosition;
+            console.error('Failed to refresh team chat messages:', err);
+            setError('Failed to refresh team messages. Please try again.');
+            setTimeout(() => setError(null), 3000);
           }
         }
+      }
 
-        const otherChatId = selectedOption === 'Team' ? adminChatId : teamChatId;
-        if (otherChatId) {
-          try {
-            const otherBackendMsgs = await getMessagesByChat(otherChatId);
-            const otherMappedMsgs = mapToFrontendMessages(otherBackendMsgs, currentUser._id, currentUser);
-            if (selectedOption === 'Team') {
-              setAdminUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
-            } else {
-              setTeamUnreadCount(calculateUnreadCount(otherMappedMsgs, currentUser._id));
-            }
-          } catch (err) {
-            if (axios.isAxiosError(err) && err.response?.status === 404) {
-              if (selectedOption === 'Team') {
-                setAdminUnreadCount(0);
-              } else {
-                setTeamUnreadCount(0);
-              }
-            } else {
-              console.error('Failed to refresh other chat messages:', err);
-            }
+      // Refresh admin chat messages
+      if (adminChatId) {
+        try {
+          const adminBackendMsgs = await getMessagesByChat(adminChatId);
+          const mappedAdminMsgs = mapToFrontendMessages(adminBackendMsgs, currentUser._id, currentUser);
+          setAdminMessages(mappedAdminMsgs);
+          setAdminUnreadCount(calculateUnreadCount(mappedAdminMsgs, currentUser._id));
+        } catch (err) {
+          if (axios.isAxiosError(err) && err.response?.status === 404) {
+            setAdminMessages([]);
+            setAdminUnreadCount(0);
+            setNoAdminMessage('No messages on admin side');
+          } else {
+            console.error('Failed to refresh admin chat messages:', err);
+            setError('Failed to refresh admin messages. Please try again.');
+            setTimeout(() => setError(null), 3000);
           }
         }
-      } catch (err) {
-        console.error('Failed to refresh current chat messages:', err);
+      }
+
+      // Restore scroll position or scroll to bottom
+      if (scrollRef.current && currentChatId && selectedOption === (teamChatId ? 'Team' : 'Admin')) {
+        if (isScrolledToBottom) {
+          scrollRef.current.scrollTo({
+            top: scrollRef.current.scrollHeight,
+            behavior: 'smooth',
+          });
+        } else {
+          scrollRef.current.scrollTop = scrollPosition;
+        }
       }
     };
 
     refreshMessages();
     const intervalId = setInterval(refreshMessages, 10 * 1000);
     return () => clearInterval(intervalId);
-  }, [currentChatId, currentUser._id, selectedOption, adminChatId, teamChatId]);
+  }, [currentUser._id, selectedOption, adminChatId, teamChatId]);
 
   useEffect(() => {
     if (!currentChatId || switchingChat) return;
@@ -294,6 +299,8 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           }
         } catch (err) {
           console.error('Failed to mark last unread message as read:', err);
+          setError('Failed to mark message as read. Please try again.');
+          setTimeout(() => setError(null), 3000);
         }
       }
     };
@@ -306,25 +313,23 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
 
     try {
       let chatId = currentChatId;
+      let isTeamId = false;
       if (selectedOption === 'Team' && !chatId && teamId) {
-        chatId = teamId; // Use teamId as chatId for new team chat
+        chatId = teamId; // Use teamId for new team chat
+        isTeamId = true;
       }
       if (!chatId) {
         setError('No chat available to send message');
+        setTimeout(() => setError(null), 3000);
         return;
       }
-
-      if (!teamId) {
-        setError('No team available to send message');
-        return;
-      } 
 
       const dto = {
         sender: currentUser._id,
         content: input,
         chat: chatId,
       };
-      const newBackendMsg = await sendMessage(dto, teamId);
+      const newBackendMsg = await sendMessage(dto, isTeamId);
 
       const newMsg: Message = {
         id: messages.length + 1,
@@ -337,8 +342,8 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           email: currentUser.email,
           fullName: currentUser.fullName,
         },
-        date: formatDate(new Date().toISOString()),
-        time: formatTime(new Date().toISOString()),
+        date: formatDate(newBackendMsg.sendAt),
+        time: formatTime(newBackendMsg.sendAt),
         readBy: [currentUser._id],
       };
       setMessages((prev) => [...prev, newMsg]);
@@ -350,6 +355,8 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           setNoTeamMessage(null);
         } catch (err) {
           console.error('Failed to fetch new team chat:', err);
+          setError('Failed to initialize team chat. Please try again.');
+          setTimeout(() => setError(null), 3000);
         }
       }
 
@@ -364,6 +371,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
     } catch (err) {
       console.error('Failed to send message:', err);
       setError('Failed to send message. Please try again.');
+      setTimeout(() => setError(null), 3000);
     }
   };
 
