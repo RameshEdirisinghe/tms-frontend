@@ -70,7 +70,7 @@ const UserLayout = () => {
             });
 
             if (userData.userId) {
-                localStorage.setItem("userId", userData.userId);
+                localStorage.setItem("companyID", userData.userId);
             }
 
             if (!userData.profilePic) {
