@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Modal,
   ModalContent,
@@ -11,12 +11,38 @@ import {
   Input,
 } from "@heroui/react";
 import { Trash } from "lucide-react";
+import { getProjectsByTeamId } from "../services/projectService";
 
 const AddActivityModal = ({ open, onClose }) => {
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [activities, setActivities] = useState([""]); // first input field
   const inputRefs = useRef([]); // store refs for all inputs
+
+  // 🔹 Fetch projects when modal opens
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        const storedTeamId = localStorage.getItem("teamid");
+
+        if (storedTeamId) {
+          const parsed = JSON.parse(storedTeamId);
+          const teamId = parsed;
+
+          if (teamId) {
+            const data = await getProjectsByTeamId(teamId);
+            setProjects(data);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load projects:", error);
+      }
+    };
+
+    if (open) {
+      fetchProjects();
+    }
+  }, [open]);
 
   // Handle activity input changes
   const handleActivityChange = (index, value) => {
@@ -28,7 +54,7 @@ const AddActivityModal = ({ open, onClose }) => {
   // Handle Enter key → add new text field & focus
   const handleKeyDown = (index, e) => {
     if (e.key === "Enter") {
-      e.preventDefault(); // prevent form submit / newline
+      e.preventDefault();
       if (index === activities.length - 1) {
         setActivities((prev) => [...prev, ""]);
         setTimeout(() => {
@@ -36,7 +62,7 @@ const AddActivityModal = ({ open, onClose }) => {
           if (inputRefs.current[nextIndex]) {
             inputRefs.current[nextIndex].focus();
           }
-        }, 50); // small delay so new input mounts
+        }, 50);
       }
     }
   };
@@ -72,7 +98,10 @@ const AddActivityModal = ({ open, onClose }) => {
               label="Select Project"
               className="w-2/3"
               selectedKeys={selectedProject ? [selectedProject] : []}
-              onChange={(e) => setSelectedProject(e.target.value)}
+              onSelectionChange={(keys) => {
+                const value = Array.from(keys)[0];
+                setSelectedProject(value);
+              }}
             >
               {projects.map((project) => (
                 <SelectItem key={project.id} value={project.id}>
@@ -96,9 +125,7 @@ const AddActivityModal = ({ open, onClose }) => {
                   variant="bordered"
                   placeholder={`Activity ${index + 1}`}
                   value={activity}
-                  onChange={(e) =>
-                    handleActivityChange(index, e.target.value)
-                  }
+                  onChange={(e) => handleActivityChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   className="flex-1 bg-background2 border-gray-600"
                 />
@@ -117,11 +144,7 @@ const AddActivityModal = ({ open, onClose }) => {
         </ModalBody>
 
         <ModalFooter>
-          <Button
-            variant="light"
-            className="text-gray-400"
-            onClick={onClose}
-          >
+          <Button variant="light" className="text-gray-400" onClick={onClose}>
             Cancel
           </Button>
           <Button
