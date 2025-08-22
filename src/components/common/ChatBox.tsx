@@ -314,12 +314,17 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         return;
       }
 
+      if (!teamId) {
+        setError('No team available to send message');
+        return;
+      } 
+
       const dto = {
         sender: currentUser._id,
         content: input,
         chat: chatId,
       };
-      const newBackendMsg = await sendMessage(dto);
+      const newBackendMsg = await sendMessage(dto, teamId);
 
       const newMsg: Message = {
         id: messages.length + 1,

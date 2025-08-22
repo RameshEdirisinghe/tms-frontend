@@ -80,10 +80,10 @@ export const createTeamChat = async (teamId: string): Promise<Chat> => {
 };
 
 // Send a new message
-export const sendMessage = async (dto: CreateMessageDto): Promise<Message> => {
+export const sendMessage = async (dto: CreateMessageDto , teamId: string): Promise<Message> => {
   let chatId = dto.chat;
   try {
-    await getTeamChat(chatId);
+    await getTeamChat(teamId);
   } catch (error) {
     if (error.response?.status === 404) {
       const newChat = await createTeamChat(chatId);
