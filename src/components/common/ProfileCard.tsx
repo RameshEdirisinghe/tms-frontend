@@ -46,7 +46,6 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                 <button
                     onClick={onEditImage}
                     className="absolute bottom-0 right-0 w-6 h-6 flex items-center justify-center rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition"
-                    title="Edit profile image"
                 >
                     <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -82,8 +81,8 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
         );
 
     return (
-        <div className="w-full h-auto rounded-[16px] bg-primary p-6 flex flex-col gap-4">
-            <div className="flex items-start gap-4">
+        <div className="w-[360px] h-[420px] rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
+        <div className="flex items-start gap-4">
                 <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
                     <p className="text-[22px] font-semibold text-white leading-5 select-none">
@@ -99,7 +98,9 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
             </div>
 
             <div className="flex flex-col gap-2 w-full">
-                <p className="text-[16px] font-medium text-white select-none">Team Members</p>
+                <p className="text-[16px] font-medium text-white select-none">
+                    <strong>{user.teamId?.name}</strong> Members
+                </p>
                 <TeamAvatars />
             </div>
 
