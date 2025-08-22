@@ -1,20 +1,31 @@
-import ActivityLogCard from '../../components/ActivityLogCard'
+import { useState } from "react";
+import ActivityLogCard from "../../components/ActivityLogCard";
+import AddActivityModal from "../../components/AddActivityLog";
 
 const ActivityLog = () => {
+  const [openModal, setOpenModal] = useState(false);
   return (
-    <div className="w-full h-full bg-background2 rounded-[16px] border border-stroke text-white p-4 gap-4 flex flex-col justify-start items-start">
+    <div className="w-full h-full bg-background2 rounded-[16px] border border-stroke text-white p-4 gap-4 flex flex-col">
       {/* Header */}
-      <div className='w-full h-auto flex flex-col justify-center items-start'>
-        <p className="text-white text-[18px] font-semibold">Activity Log</p>
-        <p className="text-gray2 text-[14px] font-normal">View yor all activities here</p>
+      <div className="flex flex-row justify-between items-center">
+        <div>
+          <h2 className="text-lg font-semibold text-white">Activity Log</h2>
+          <p className="text-sm text-gray2">View yor all activities here</p>
+        </div>
+        <button className="px-4 py-3 text-sm font-medium text-white bg-primary rounded-xl hover:bg-primaryShade"
+        onClick={() => setOpenModal(true)}>
+          + Add Activity Log
+        </button>
       </div>
       {/* Content */}
       <div className="w-full h-auto flex flex-col justify-start items-center gap-4">
-        <ActivityLogCard/>
-        <ActivityLogCard/>
+        <ActivityLogCard />
+        <ActivityLogCard />
       </div>
-    </div>
-  )
-}
 
-export default ActivityLog
+      <AddActivityModal open={openModal} onClose={() => setOpenModal(false)} />
+    </div>
+  );
+};
+
+export default ActivityLog;
