@@ -105,7 +105,7 @@ const AddActivityModal = ({ open, onClose }) => {
             >
               {projects.map((project) => (
                 <SelectItem key={project.id} value={project.id}>
-                  {project.name}
+                  {project.title}
                 </SelectItem>
               ))}
             </Select>
