@@ -28,11 +28,11 @@ export const menuData = {
       path: "/user/announcements",
       icon: iconConfig.navIcons.announcements,
     },
-    {
-      name: "Company",
-      path: "/user/company",
-      icon: iconConfig.navIcons.company,
-    },
+    // {
+    //   name: "Company",
+    //   path: "/user/company",
+    //   icon: iconConfig.navIcons.company,
+    // },
   ],
 
   // admin navigation menu data
