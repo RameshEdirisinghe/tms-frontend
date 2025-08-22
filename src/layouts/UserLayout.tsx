@@ -70,7 +70,7 @@ const UserLayout = () => {
             });
 
             if (userData.userId) {
-                localStorage.setItem("companyID", userData.userId);
+                localStorage.setItem("userId", userData.userId);
             }
 
             if (!userData.profilePic) {
@@ -107,8 +107,10 @@ const UserLayout = () => {
             <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-start gap-4 py-4">
                 <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
                     <ProfileCard user={profileUser} />
-                    <ChatBox currentUser={chatUser} teamId={profileUser.teamId ? profileUser.teamId._id : undefined}/>
-            </div>
+                    {profileUser.teamId && (
+                        <ChatBox currentUser={chatUser} teamId={profileUser.teamId._id} />
+                    )}
+                </div>
                 <div className="w-3/4 h-full flex flex-col justify-start items-start gap-4">
                     <UserNavigation />
                     <div className="w-full grow flex justify-center items-start overflow-y-auto">
