@@ -9,11 +9,16 @@ import {
 } from "@heroui/react"
 import { OctagonAlert } from "lucide-react"
 import { deleteUser } from "../../services/userService"
+import { deleteTeam } from "../../services/teamService"
 
 const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) => {
     const deleteHandler = async (onClose) => {
         try {
-            const res = module === "users" && await deleteUser(selectedItem?.userId)
+            const res = module === "users" 
+                ? await deleteUser(selectedItem?.userId)
+                : module === "teams"
+                ? await deleteTeam(selectedItem?._id)
+                : null
             if(res){
                 addToast({
                     title: `Successful`,

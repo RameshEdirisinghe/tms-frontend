@@ -14,6 +14,10 @@ export interface Team {
     members?: TeamMember[];
 }
 
+export interface TeamName {
+    name: string;
+}
+
 export const createTeam = async ( team: Team ): Promise<Team> => {
     const response = await api.post('/teams', team);
     return response.data;
@@ -25,11 +29,17 @@ export const getTeams = async (): Promise<Team[]> => {
 };
 
 export const updateTeam = async ( id: string, teamData: Partial<Team> ): Promise<Team> => {
-    const response = await api.patch(`/teams/${id}`, teamData);
+    const response = await api.patch(`/teams/${id}/update-supervisor-members`, teamData);
+    return response.data;
+};
+
+export const updateTeamName = async ( id: string, name: TeamName ): Promise<Team> => {
+    const response = await api.patch(`/teams/${id}/name`, name);
     return response.data;
 };
 
 export const deleteTeam = async (id: string): Promise<Team> => {
+    console.log(id)
     const response = await api.delete(`/teams/${id}`);
     return response.data;
 };

@@ -13,7 +13,7 @@ import {
 } from "@heroui/react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
-import { createTeam } from "../../../services/teamService";
+import { createTeam, updateTeam, updateTeamName } from "../../../services/teamService";
 import { getAllUsers } from "../../../services/userService";
 
 const INPUT_STYLES = {
@@ -22,8 +22,8 @@ const INPUT_STYLES = {
 
 const teamSchema = Yup.object().shape({
   name: Yup.string().required("Team name is required"),
-  supervisorId: Yup.string().optional(),
-  members: Yup.array().of(Yup.string()).optional(),
+  supervisorId: Yup.string().required("Supervisor is required"),
+  members: Yup.array().of(Yup.string()).required("Members are required"),
 });
 
 const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module, callBack }) => {
@@ -50,6 +50,8 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
     }
   }, [isOpen]);
 
+  console.log(selectedItem)
+
   const initialValuesTeam = {
     name: type === "edit" && selectedItem 
       ? selectedItem.name || "" 
@@ -74,11 +76,13 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
 
       console.log(submittedData)
 
-      // const res = type === "create"
-      //   ? await createTeam(submittedData)
-      //   : await updateTeam(selectedItem?._id, submittedData);
+      const res = type === "create"
+        ? await createTeam(submittedData)
+        : await updateTeam(selectedItem?._id, submittedData);
 
-      const res = await createTeam(submittedData);
+      if (type === "edit") {
+        await updateTeamName(selectedItem?._id, {name: submittedData?.name});
+      }
 
       if (res) {
         addToast({
@@ -238,7 +242,7 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
                                           </SelectItem>
                                         )) 
                                     : users
-                                      .filter((user) => user.userRole === "User")
+                                      .filter((user) => user.userRole === "User" && user.teamId == selectedItem?._id)
                                       .map((user) => (
                                         <SelectItem
                                           key={user._id}
