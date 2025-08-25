@@ -2,11 +2,10 @@ import { Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { getActivityLogsByUser } from "../services/activityLogsService";
 
-const ActivityLogCard = () => {
+const ActivityLogCard = ({onActivityAdded}) => {
   const [activityLogs, setActivityLogs] = useState([]);
 
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = async () => {
       try {
         const userId = localStorage.getItem("userId");
         if (userId) {
@@ -18,10 +17,15 @@ const ActivityLogCard = () => {
       }
     };
 
+  useEffect(() => {
     fetchData();
   }, []);
 
-  console.log("Activity Logs", activityLogs);
+  useEffect(() => {
+    if (onActivityAdded) {
+      fetchData();
+    }
+  }, [onActivityAdded]);
 
   return (
     <div className="w-full h-auto flex flex-col gap-6">

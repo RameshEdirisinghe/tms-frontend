@@ -1,11 +1,17 @@
 import { useState } from "react";
 import ActivityLogCard from "../../components/ActivityLogCard";
-import AddActivityModal from "../../components/AddActivityLog";
+import AddActivityModal from "../../components/AddActivityModal";
 
 const ActivityLog = () => {
   const [openModal, setOpenModal] = useState(false);
+
+  const handleActivityAdded = () => {
+    // This will be passed to ActivityLogCard to refresh data
+    setOpenModal(false); // Close modal after save
+  };
+
   return (
-    <div className="w-full h-full bg-background2 rounded-[16px] border border-stroke text-white p-4 gap-4 flex flex-col">
+    <div className="w-full min-h-[calc(100vh-2rem)]  bg-background2 rounded-[16px] border border-stroke text-white p-4 gap-4 flex flex-col justify-between">
       {/* Header */}
       <div className="flex flex-row justify-between items-center">
         <div>
@@ -18,11 +24,11 @@ const ActivityLog = () => {
         </button>
       </div>
       {/* Content */}
-      <div className="w-full h-auto flex flex-col justify-start items-center gap-4">
-        <ActivityLogCard />
+      <div className="w-full h-auto flex flex-col justify-start items-center gap-4 overflow-y-auto">
+        <ActivityLogCard onActivityAdded={handleActivityAdded} />
       </div>
 
-      <AddActivityModal open={openModal} onClose={() => setOpenModal(false)} />
+      <AddActivityModal open={openModal} onClose={() => setOpenModal(false)} onActivityAdded={handleActivityAdded}/>
     </div>
   );
 };

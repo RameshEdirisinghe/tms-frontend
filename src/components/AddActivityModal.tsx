@@ -14,7 +14,7 @@ import { Trash } from "lucide-react";
 import { getProjectsByTeamId } from "../services/projectService";
 import { createActivityLog } from "../services/activityLogsService";
 
-const AddActivityModal = ({ open, onClose }) => {
+const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(""); // Initialize as empty string
   const [activities, setActivities] = useState([""]);
@@ -83,13 +83,17 @@ const AddActivityModal = ({ open, onClose }) => {
       userId: localStorage.getItem("userId"),
       projectId: selectedProject,
       tasks: activities.filter((a) => a.trim() !== ""),
-      date: new Date()
+      date: new Date(),
     };
     console.log("Saving payload:", payload);
 
     const result = await createActivityLog(payload);
-    console.log("saved result activity log", result);
-    
+    if (result) {
+      // Notify parent to refresh data
+      if (onActivityAdded) {
+        onActivityAdded();
+      }
+    }
 
     onClose();
   };
