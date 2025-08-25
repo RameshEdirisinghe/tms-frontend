@@ -28,8 +28,10 @@ export const authService = {
     login: async (data: Login): Promise<LoginResponse> => {
         const res = await api.post<LoginResponse>("/auth/login", data, {withCredentials: true});
         localStorage.setItem("userId", res.data.user.id);
+        localStorage.setItem("companyId", res.data.user.userId);
         localStorage.setItem("email", res.data.user.email);
-        localStorage.setItem("role", res.data.user.role || "User");
+        localStorage.setItem("teamid", JSON.stringify(res.data.user.teamId));
+
         return res.data;
     },
 
