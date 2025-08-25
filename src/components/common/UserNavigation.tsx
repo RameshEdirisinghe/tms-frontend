@@ -14,8 +14,6 @@ const UserNavigation = () => {
         }
     }
 
-    // console.log(pathname.split('/')[2])
-
     return (
         <div className='w-full h-[60px] flex justify-start items-center gap-4'>
             <div className='w-auto h-[60px] bg-background2 rounded-[16px] border-1 border-stroke flex items-center justify-center flex-row gap-2 py-3 px-4 select-none'>
