@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import Column from "./Column";
@@ -88,6 +88,8 @@ const KanbanBoard: React.FC = () => {
     dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
   });
 
+
+
   // -------------------- Fetch Tasks and Members --------------------
   useEffect(() => {
     const fetchData = async () => {
@@ -98,7 +100,7 @@ const KanbanBoard: React.FC = () => {
 
         if (!teamId || !userId) {
           console.error("Team ID or User ID is undefined");
-          alert("Unable to fetch data: No team ID or user ID found");
+          // alert("Unable to fetch data: No team ID or user ID found");
           return;
         }
 
@@ -244,7 +246,7 @@ const KanbanBoard: React.FC = () => {
       });
     } catch (error) {
       console.error("Failed to update task status:", error);
-      alert("Failed to update task status");
+      alert("Only assigned user, assigner or supervisor can update status");
     }
   };
 
