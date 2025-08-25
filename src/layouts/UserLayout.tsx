@@ -5,6 +5,8 @@ import ProfileCard from '../components/common/ProfileCard';
 import ChatBox from '../components/common/ChatBox';
 import { getCurrentUser } from '../services/userService';
 import ImageUploadModal from "../components/ImageUploadModal.tsx";
+import { Spinner } from "@heroui/react";
+
 interface Team {
     _id: string;
     name: string;
@@ -32,13 +34,16 @@ interface ChatBoxUser {
     email: string;
     fullName: string;
 }
+
 const UserLayout = () => {
     const [profileUser, setProfileUser] = useState<ProfileCardUser | null>(null);
     const [chatUser, setChatUser] = useState<ChatBoxUser | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [showImageModal, setShowImageModal] = useState(false);
+
     const fetchUserData = async () => {
+        setLoading(true);
         try {
             const userData = await getCurrentUser();
             setProfileUser({
@@ -75,15 +80,30 @@ const UserLayout = () => {
             setLoading(false);
         }
     };
+
     useEffect(() => {
         fetchUserData();
     }, []);
+
     const handleImageSave = async () => {
         setShowImageModal(false);
         await fetchUserData();
     };
-    if (loading) return <div className="text-center mt-20">Loading user profile...</div>;
-    if (error || !profileUser || !chatUser) return <div className="text-center mt-20 text-red-500">{error || 'User not found.'}</div>;
+
+    if (loading)
+        return (
+            <div className="w-full h-screen flex justify-center items-center">
+                <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
+            </div>
+        );
+
+    if (error || !profileUser || !chatUser)
+        return (
+            <div className="w-full h-screen flex justify-center items-center text-red-500">
+                {error || 'User not found.'}
+            </div>
+        );
+
     return (
         <>
             <ImageUploadModal
@@ -94,8 +114,8 @@ const UserLayout = () => {
             />
             <div className="w-full max-w-[1440px] h-screen flex flex-row justify-center items-start gap-4 py-4">
                 <div className="w-1/4 h-full flex flex-col justify-start items-center gap-4">
-                    <ProfileCard user={profileUser} onEditImage={() => setShowImageModal(true)}/>
-                    <ChatBox currentUser={chatUser} teamId={profileUser.teamId ? profileUser.teamId._id : undefined}/>
+                    <ProfileCard user={profileUser} onEditImage={() => setShowImageModal(true)} />
+                    <ChatBox currentUser={chatUser} teamId={profileUser.teamId ? profileUser.teamId._id : undefined} />
                 </div>
                 <div className="w-3/4 h-full flex flex-col justify-start items-start gap-4">
                     <UserNavigation />
@@ -107,7 +127,9 @@ const UserLayout = () => {
         </>
     );
 };
+
 export default UserLayout;
+
 
 
 // import { useState, useEffect } from 'react';
@@ -117,6 +139,7 @@ export default UserLayout;
 // import ChatBox from '../components/common/ChatBox';
 // import { getCurrentUser } from '../services/userService';
 // import ImageUploadModal from "../components/ImageUploadModal.tsx";
+// import { Spinner } from "@heroui/react"; // Import Spinner
 //
 // interface Team {
 //     _id: string;
@@ -156,6 +179,7 @@ export default UserLayout;
 //     const [showImageModal, setShowImageModal] = useState(false);
 //
 //     const fetchUserData = async () => {
+//         setLoading(true);
 //         try {
 //             const userData = await getCurrentUser();
 //             setProfileUser({
@@ -221,8 +245,19 @@ export default UserLayout;
 //         await fetchUserData();
 //     };
 //
-//     if (loading) return <div className="text-center mt-20">Loading user profile...</div>;
-//     if (error || !profileUser || !chatUser) return <div className="text-center mt-20 text-red-500">{error || 'User not found.'}</div>;
+//     if (loading)
+//         return (
+//             <div className="w-full h-screen flex justify-center items-center">
+//                 <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
+//             </div>
+//         );
+//
+//     if (error || !profileUser || !chatUser)
+//         return (
+//             <div className="w-full h-screen flex justify-center items-center text-red-500">
+//                 {error || 'User not found.'}
+//             </div>
+//         );
 //
 //     return (
 //         <>

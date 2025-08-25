@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import AnnouncementCard from "../../components/AnnouncementCard";
 import { announcementService, type Announcement } from "../../services/announcementService";
-import {getCurrentUser, getUserById} from "../../services/userService";
+import {getCurrentUser} from "../../services/userService";
+import {Spinner} from "@heroui/react";
 
 const Announcements = () => {
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -49,15 +50,19 @@ const Announcements = () => {
             </div>
 
             {/* Content */}
-            <div className="w-full h-auto flex flex-col justify-start items-center gap-4">
+            <div className="w-full flex flex-col items-center gap-4">
                 {loading ? (
-                    <p className="text-gray2">Loading...</p>
+                    <div className="w-full h-[650px] flex justify-center items-center">
+                        <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
+                    </div>
                 ) : announcements.length > 0 ? (
                     announcements.map((announcement) => (
                         <AnnouncementCard key={announcement.id} announcement={announcement} />
                     ))
                 ) : (
-                    <p className="text-gray2">No announcements found.</p>
+                    <div className="w-full h-[200px] flex justify-center items-center">
+                        <p className="text-gray2">No announcements found.</p>
+                    </div>
                 )}
             </div>
         </div>
