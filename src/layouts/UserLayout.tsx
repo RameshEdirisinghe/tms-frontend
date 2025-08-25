@@ -67,9 +67,6 @@ const UserLayout = () => {
                 email: userData.email,
                 fullName: userData.fullName || 'User',
             });
-            if (userData.userId) {
-                localStorage.setItem("companyId", userData.userId);
-            }
             if (!userData.profilePic) {
                 setShowImageModal(true);
             }
@@ -203,9 +200,6 @@ export default UserLayout;
 //                 email: userData.email,
 //                 fullName: userData.fullName || 'User',
 //             });
-//             if (userData.userId) {
-//                 localStorage.setItem("companyId", userData.userId);
-//             }
 //             if (!userData.profilePic) {
 //                 setShowImageModal(true);
 //             }
