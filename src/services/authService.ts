@@ -30,6 +30,7 @@ export const authService = {
         localStorage.setItem("userId", res.data.user.id);
         localStorage.setItem("companyId", res.data.user.userId);
         localStorage.setItem("email", res.data.user.email);
+        localStorage.setItem("teamid", JSON.stringify(res.data.user.teamId));
 
         return res.data;
     },
