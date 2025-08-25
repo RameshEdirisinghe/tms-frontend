@@ -56,8 +56,8 @@ const Projects = () => {
                 ) : error ? (
                     <p className="text-red-500 text-[16px] text-center w-full">{error}</p>
                 ) : noProjectsMessage ? (
-                    <div className="w-full h-[200px] flex justify-center items-center">
-                        <p className="text-gray2 text-[16px] text-center">{noProjectsMessage}</p>
+                    <div className="w-full h-40 flex justify-center items-center text-gray2 text-sm border border-dashed border-stroke rounded-xl">
+                        {noProjectsMessage}
                     </div>
                 ) : (
                     <div className="w-full h-auto flex flex-col justify-start items-center gap-4">

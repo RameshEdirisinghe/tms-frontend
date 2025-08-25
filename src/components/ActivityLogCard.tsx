@@ -38,14 +38,6 @@ const ActivityLogCard = ({ refresh }: ActivityLogCardProps) => {
         </div>
     }
 
-    if (activityLogs.length === 0) {
-        return (
-            <div className="w-full h-40 flex justify-center items-center text-gray2 text-sm border border-dashed border-stroke rounded-xl">
-                No activity logs found. Start by adding one!
-            </div>
-        );
-    }
-
     return (
         <div className="w-full flex flex-col gap-6">
             {activityLogs.map((log) => (
