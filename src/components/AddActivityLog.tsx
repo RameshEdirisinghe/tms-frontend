@@ -15,23 +15,21 @@ import { getProjectsByTeamId } from "../services/projectService";
 
 const AddActivityModal = ({ open, onClose }) => {
   const [projects, setProjects] = useState([]);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activities, setActivities] = useState([""]); // first input field
-  const inputRefs = useRef([]); // store refs for all inputs
+  const [selectedProject, setSelectedProject] = useState(""); // Initialize as empty string
+  const [activities, setActivities] = useState([""]);
+  const inputRefs = useRef([]);
 
-  // 🔹 Fetch projects when modal opens
+  // Fetch projects when modal opens
   useEffect(() => {
     const fetchProjects = async () => {
       try {
         const storedTeamId = localStorage.getItem("teamid");
-
         if (storedTeamId) {
-          const parsed = JSON.parse(storedTeamId);
-          const teamId = parsed;
-
+          const teamId = JSON.parse(storedTeamId);
           if (teamId) {
             const data = await getProjectsByTeamId(teamId);
             setProjects(data);
+            setSelectedProject(""); // Reset when projects are fetched
           }
         }
       } catch (error) {
@@ -41,6 +39,11 @@ const AddActivityModal = ({ open, onClose }) => {
 
     if (open) {
       fetchProjects();
+    } else {
+      // Reset state when modal closes
+      setProjects([]);
+      setSelectedProject("");
+      setActivities([""]);
     }
   }, [open]);
 
@@ -51,7 +54,7 @@ const AddActivityModal = ({ open, onClose }) => {
     setActivities(newActivities);
   };
 
-  // Handle Enter key → add new text field & focus
+  // Handle Enter key to add new text field & focus
   const handleKeyDown = (index, e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -70,7 +73,7 @@ const AddActivityModal = ({ open, onClose }) => {
   // Delete activity field
   const handleDelete = (index) => {
     const newActivities = activities.filter((_, i) => i !== index);
-    setActivities(newActivities.length ? newActivities : [""]); // keep at least one
+    setActivities(newActivities.length ? newActivities : [""]);
   };
 
   // Save activity log
@@ -79,10 +82,29 @@ const AddActivityModal = ({ open, onClose }) => {
       projectId: selectedProject,
       activities: activities.filter((a) => a.trim() !== ""),
     };
-
+    console.log("Saving payload:", payload);
     onClose();
-    console.log(payload);
   };
+
+  // Map internal Hero UI key (e.g., $.0) to project._id
+  const handleSelectionChange = (keys) => {
+    const key = Array.from(keys)[0] || "";
+    console.log("Selected key from dropdown:", key);
+    // Map internal key (e.g., $.0) to project._id
+    const index = parseInt(key.replace("$.", ""), 10);
+    const project = projects[index];
+    const value = project ? project._id : "";
+    console.log("Mapped to project._id:", value);
+    setSelectedProject(value);
+  };
+
+  // Find the selected project for display
+  const selectedProjectData = projects.find((p) => p._id === selectedProject);
+
+  // Debug logs
+  console.log("Selected Project ID:", selectedProject);
+  console.log("Selected Project Data:", selectedProjectData);
+  console.log("Projects:", projects);
 
   return (
     <Modal isOpen={open} onClose={onClose} size="lg" className="dark">
@@ -98,20 +120,21 @@ const AddActivityModal = ({ open, onClose }) => {
               label="Select Project"
               className="w-2/3"
               selectedKeys={selectedProject ? [selectedProject] : []}
-              onSelectionChange={(keys) => {
-                const value = Array.from(keys)[0];
-                setSelectedProject(value);
-              }}
+              onSelectionChange={handleSelectionChange}
             >
-              {projects.map((project) => (
-                <SelectItem key={project.id} value={project.id}>
+              {projects.map((project, index) => (
+                <SelectItem
+                  key={`$.${index}`} // Use Hero UI's internal key format
+                  value={project._id}
+                  textValue={project.title}
+                >
                   {project.title}
                 </SelectItem>
               ))}
             </Select>
-            {selectedProject && (
+            {selectedProject && selectedProjectData && (
               <span className="ml-4 px-3 py-2 bg-primary text-white rounded-lg text-sm">
-                {projects.find((p) => p.id === selectedProject)?.name}
+                {selectedProjectData.title}
               </span>
             )}
           </div>
@@ -150,6 +173,7 @@ const AddActivityModal = ({ open, onClose }) => {
           <Button
             className="bg-primary text-white hover:bg-primaryShade"
             onClick={handleSave}
+            disabled={!selectedProject || activities.every((a) => !a.trim())}
           >
             Save
           </Button>
