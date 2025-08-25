@@ -1,15 +1,17 @@
 import { useEffect, useState, useCallback } from "react";
 import { getDocsByReceiver, downloadDoc, type Doc } from "../../services/docsService";
 import DocumentCard from "../../components/DocumentCard";
+import {Spinner} from "@heroui/react";
 
 const Documents = () => {
     const [docs, setDocs] = useState<Doc[]>([]);
+    const [loading, setLoading] = useState<boolean>(true);
     const receiverId = localStorage.getItem("userId");
 
     const fetchDocs = useCallback(async () => {
+        setLoading(true);
         try {
             const data = await getDocsByReceiver(receiverId);
-            // Add "uploadedByMe" flag for documents where isDownloadable=false
             const updatedData = data.map((doc: Doc) => ({
                 ...doc,
                 uploadedByMe: !doc.isDownloadable && doc.uploadedBy._id === receiverId,
@@ -17,6 +19,8 @@ const Documents = () => {
             setDocs(updatedData);
         } catch (err) {
             console.error("Failed to fetch documents", err);
+        } finally {
+            setLoading(false);
         }
     }, [receiverId]);
 
@@ -33,7 +37,6 @@ const Documents = () => {
     };
 
     const handleUploadComplete = () => {
-        // Refresh the docs list after uploading
         fetchDocs();
     };
 
@@ -42,20 +45,30 @@ const Documents = () => {
             {/* Header */}
             <div className="w-full h-auto flex flex-col justify-center items-start">
                 <p className="text-white text-[18px] font-semibold">Documents</p>
-                <p className="text-gray2 text-[14px] font-normal">View your all documents here</p>
+                <p className="text-gray2 text-[14px] font-normal">View all your documents here</p>
             </div>
 
             {/* Content */}
-            <div className="w-full h-auto flex flex-col justify-start items-center gap-4">
-                {docs.map((doc) => (
-                    <DocumentCard
-                        key={doc._id}
-                        type={doc.isDownloadable ? "download" : "upload"}
-                        doc={doc}
-                        onDownload={handleDownload}
-                        onUpload={handleUploadComplete} // pass the callback
-                    />
-                ))}
+            <div className="w-full flex flex-col justify-start items-center gap-4">
+                {loading ? (
+                    <div className="w-full h-[650px] flex justify-center items-center">
+                        <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
+                    </div>
+                ) : docs.length > 0 ? (
+                    docs.map((doc) => (
+                        <DocumentCard
+                            key={doc._id}
+                            type={doc.isDownloadable ? "download" : "upload"}
+                            doc={doc}
+                            onDownload={handleDownload}
+                            onUpload={handleUploadComplete}
+                        />
+                    ))
+                ) : (
+                    <div className="w-full h-[200px] flex justify-center items-center">
+                        <p className="text-gray2">No documents found.</p>
+                    </div>
+                )}
             </div>
         </div>
     );
