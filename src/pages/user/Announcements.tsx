@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import AnnouncementCard from "../../components/AnnouncementCard";
 import { announcementService, type Announcement } from "../../services/announcementService";
-import {getCurrentUser} from "../../services/userService";
-import {Spinner} from "@heroui/react";
+import { getCurrentUser } from "../../services/userService";
+import { Spinner } from "@heroui/react";
 
 const Announcements = () => {
     const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -18,7 +18,7 @@ const Announcements = () => {
                     return;
                 }
 
-                const user = await getCurrentUser()
+                const user = await getCurrentUser();
 
                 const teamId = user?.teamId?._id;
                 if (!teamId) {
@@ -45,7 +45,7 @@ const Announcements = () => {
             <div className="w-full h-auto flex flex-col justify-center items-start">
                 <p className="text-white text-[18px] font-semibold">Announcements</p>
                 <p className="text-gray2 text-[14px] font-normal">
-                    View your all announcements here
+                    View all your announcements here
                 </p>
             </div>
 
@@ -60,8 +60,8 @@ const Announcements = () => {
                         <AnnouncementCard key={announcement.id} announcement={announcement} />
                     ))
                 ) : (
-                    <div className="w-full h-[200px] flex justify-center items-center">
-                        <p className="text-gray2">No announcements found.</p>
+                    <div className="w-full h-40 flex justify-center items-center text-gray2 text-sm border border-dashed border-stroke rounded-xl">
+                        No announcements found.
                     </div>
                 )}
             </div>
