@@ -12,6 +12,7 @@ import {
 } from "@heroui/react";
 import { Trash } from "lucide-react";
 import { getProjectsByTeamId } from "../services/projectService";
+import { createActivityLog } from "../services/activityLogsService";
 
 const AddActivityModal = ({ open, onClose }) => {
   const [projects, setProjects] = useState([]);
@@ -79,32 +80,37 @@ const AddActivityModal = ({ open, onClose }) => {
   // Save activity log
   const handleSave = async () => {
     const payload = {
+      userId: localStorage.getItem("userId"),
       projectId: selectedProject,
-      activities: activities.filter((a) => a.trim() !== ""),
+      tasks: activities.filter((a) => a.trim() !== ""),
+      date: new Date()
     };
     console.log("Saving payload:", payload);
+
+    const result = await createActivityLog(payload);
+    console.log("saved result activity log", result);
+    
+
     onClose();
   };
 
   // Map internal Hero UI key (e.g., $.0) to project._id
   const handleSelectionChange = (keys) => {
     const key = Array.from(keys)[0] || "";
+
     console.log("Selected key from dropdown:", key);
+
     // Map internal key (e.g., $.0) to project._id
     const index = parseInt(key.replace("$.", ""), 10);
     const project = projects[index];
     const value = project ? project._id : "";
     console.log("Mapped to project._id:", value);
+
     setSelectedProject(value);
   };
 
   // Find the selected project for display
   const selectedProjectData = projects.find((p) => p._id === selectedProject);
-
-  // Debug logs
-  console.log("Selected Project ID:", selectedProject);
-  console.log("Selected Project Data:", selectedProjectData);
-  console.log("Projects:", projects);
 
   return (
     <Modal isOpen={open} onClose={onClose} size="lg" className="dark">
@@ -118,8 +124,7 @@ const AddActivityModal = ({ open, onClose }) => {
           <div className="flex items-center justify-between">
             <Select
               label="Select Project"
-              className="w-2/3"
-              selectedKeys={selectedProject ? [selectedProject] : []}
+              className="w-3/3"
               onSelectionChange={handleSelectionChange}
             >
               {projects.map((project, index) => (
@@ -132,11 +137,11 @@ const AddActivityModal = ({ open, onClose }) => {
                 </SelectItem>
               ))}
             </Select>
-            {selectedProject && selectedProjectData && (
+            {/* {selectedProject && selectedProjectData && (
               <span className="ml-4 px-3 py-2 bg-primary text-white rounded-lg text-sm">
                 {selectedProjectData.title}
               </span>
-            )}
+            )} */}
           </div>
 
           {/* Dynamic Activity Inputs */}

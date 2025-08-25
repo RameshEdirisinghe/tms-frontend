@@ -20,7 +20,6 @@ const ActivityLog = () => {
       {/* Content */}
       <div className="w-full h-auto flex flex-col justify-start items-center gap-4">
         <ActivityLogCard />
-        <ActivityLogCard />
       </div>
 
       <AddActivityModal open={openModal} onClose={() => setOpenModal(false)} />
