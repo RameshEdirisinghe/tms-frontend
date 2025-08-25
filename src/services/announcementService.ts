@@ -1,6 +1,7 @@
 import api from "../api/axios";
 
 export interface Announcement {
+    type: React.ReactNode | undefined;
     id?: string;
     title: string;
     description: string;

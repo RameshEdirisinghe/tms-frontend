@@ -1,4 +1,4 @@
-import { Chip, Button } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { Calendar, Users } from "lucide-react";
 import type { Announcement } from "../services/announcementService";
 
@@ -28,7 +28,7 @@ const AnnouncementCard: React.FC<AnnouncementCardProps> = ({ announcement }) => 
                     size="sm"
                     className="!bg-primary !text-white"
                 >
-                    Event
+                    {announcement.type}
                 </Chip>
             </div>
 
@@ -44,18 +44,7 @@ const AnnouncementCard: React.FC<AnnouncementCardProps> = ({ announcement }) => 
                         <Calendar size={14} className="text-primary" />
                         <span>{formattedDate}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-gray2 text-xs">
-                        <Users size={14} className="text-primary" />
-                        <span>{announcement.teamId ? `Team ${announcement.teamId}` : "All Members"}</span>
-                    </div>
                 </div>
-
-                <Button
-                    size="sm"
-                    className="!border !border-stroke rounded-lg bg-background3 hover:bg-background1 text-gray1 hover:text-white transition-colors"
-                >
-                    Mark as Read
-                </Button>
             </div>
         </div>
     );
