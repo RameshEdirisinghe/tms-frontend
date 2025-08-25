@@ -6,8 +6,7 @@ const ActivityLog = () => {
   const [openModal, setOpenModal] = useState(false);
 
   const handleActivityAdded = () => {
-    // This will be passed to ActivityLogCard to refresh data
-    setOpenModal(false); // Close modal after save
+    setOpenModal(false);
   };
 
   return (

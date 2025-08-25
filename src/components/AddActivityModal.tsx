@@ -16,11 +16,10 @@ import { createActivityLog } from "../services/activityLogsService";
 
 const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
   const [projects, setProjects] = useState([]);
-  const [selectedProject, setSelectedProject] = useState(""); // Initialize as empty string
+  const [selectedProject, setSelectedProject] = useState("");
   const [activities, setActivities] = useState([""]);
   const inputRefs = useRef([]);
 
-  // Fetch projects when modal opens
   useEffect(() => {
     const fetchProjects = async () => {
       try {
@@ -30,7 +29,7 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
           if (teamId) {
             const data = await getProjectsByTeamId(teamId);
             setProjects(data);
-            setSelectedProject(""); // Reset when projects are fetched
+            setSelectedProject(""); 
           }
         }
       } catch (error) {
@@ -41,21 +40,18 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
     if (open) {
       fetchProjects();
     } else {
-      // Reset state when modal closes
       setProjects([]);
       setSelectedProject("");
       setActivities([""]);
     }
   }, [open]);
 
-  // Handle activity input changes
   const handleActivityChange = (index, value) => {
     const newActivities = [...activities];
     newActivities[index] = value;
     setActivities(newActivities);
   };
 
-  // Handle Enter key to add new text field & focus
   const handleKeyDown = (index, e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -71,13 +67,11 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
     }
   };
 
-  // Delete activity field
   const handleDelete = (index) => {
     const newActivities = activities.filter((_, i) => i !== index);
     setActivities(newActivities.length ? newActivities : [""]);
   };
 
-  // Save activity log
   const handleSave = async () => {
     const payload = {
       userId: localStorage.getItem("userId"),
@@ -89,7 +83,6 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
 
     const result = await createActivityLog(payload);
     if (result) {
-      // Notify parent to refresh data
       if (onActivityAdded) {
         onActivityAdded();
       }
@@ -98,17 +91,11 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
     onClose();
   };
 
-  // Map internal Hero UI key (e.g., $.0) to project._id
   const handleSelectionChange = (keys) => {
     const key = Array.from(keys)[0] || "";
-
-    console.log("Selected key from dropdown:", key);
-
-    // Map internal key (e.g., $.0) to project._id
     const index = parseInt(key.replace("$.", ""), 10);
     const project = projects[index];
     const value = project ? project._id : "";
-    console.log("Mapped to project._id:", value);
 
     setSelectedProject(value);
   };
@@ -133,7 +120,7 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
             >
               {projects.map((project, index) => (
                 <SelectItem
-                  key={`$.${index}`} // Use Hero UI's internal key format
+                  key={`$.${index}`} 
                   value={project._id}
                   textValue={project.title}
                 >
@@ -141,11 +128,6 @@ const AddActivityModal = ({ open, onClose, onActivityAdded }) => {
                 </SelectItem>
               ))}
             </Select>
-            {/* {selectedProject && selectedProjectData && (
-              <span className="ml-4 px-3 py-2 bg-primary text-white rounded-lg text-sm">
-                {selectedProjectData.title}
-              </span>
-            )} */}
           </div>
 
           {/* Dynamic Activity Inputs */}
