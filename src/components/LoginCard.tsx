@@ -50,7 +50,7 @@ export const LoginCard = () => {
         try {
             const res = await authService.login({email, password});
 
-            if (res.user.role === "SuperAdmin") {
+            if (res.user.role === "SuperAdmin" || res.user.role === "Moderator") {
                 navigate("/admin");
             } else {
                 navigate("/user");

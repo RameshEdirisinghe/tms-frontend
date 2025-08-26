@@ -59,8 +59,8 @@ const ActivityGrid = ({ year = new Date().getFullYear(), activityData = [] }: Ac
                             key={`day-${dayIndex}`}
                             className={`w-full h-[13px] rounded-[2px] ${colorClass}`}
                             role="gridcell"
-                            aria-label={`Activity on ${getDateForIndex(dayIndex)}`}
-                            title={`Activity on ${getDateForIndex(dayIndex)}`}
+                            aria-label={`${activity?.performancePercentage ?? 0}% Activity on ${getDateForIndex(dayIndex)}`}
+                            title={`${activity?.performancePercentage ?? 0}% Activity on ${getDateForIndex(dayIndex)}`}
                         />
                     )
                     dayIndex++
