@@ -9,7 +9,7 @@ import { Spinner } from '@heroui/react';
 import axios from 'axios';
 
 interface User {
-  id: number;
+  id: String | number;
   name: string;
   avatar: string;
   online: boolean;
@@ -129,13 +129,13 @@ const AdminChats: React.FC = () => {
         // Map to frontend User interface
         const mappedUsers: User[] = [];
         let idCounter = 1;
-
+        console.log('Admin Chats:', adminChats);
         // Map admin chats (one-on-one)
         adminChats.forEach((item) => {
           const user = item.user;
           const chatId = item.chat?._id || null;
           mappedUsers.push({
-            id: idCounter++,
+            id: user._id,
             name: user.fullName,
             avatar: user.profilePic || `https://i.pravatar.cc/150?img=${idCounter}`,
             online: false, // Update with real online status if available

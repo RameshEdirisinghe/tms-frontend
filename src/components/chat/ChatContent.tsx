@@ -151,7 +151,13 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         chat: chatId || '',
       };
 
-      const backendMsg = await sendMessage(dto, selectedUser.isGroup ? selectedUser.id.toString() : undefined);
+      console.log('Sending message DTO:', selectedUser);
+
+      const backendMsg = await sendMessage(dto, {
+        isGroup: selectedUser.isGroup,
+        teamId: selectedUser.isGroup ? selectedUser.id.toString() : undefined,
+        targetUserId: !selectedUser.isGroup ? selectedUser.id.toString() : undefined,
+      });
 
       if (!chatId) {
         setChatId(backendMsg.chat._id);
@@ -176,6 +182,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
       console.error(err);
     }
   };
+
 
   const handleMarkAsRead = async () => {
     if (!chatId) return;

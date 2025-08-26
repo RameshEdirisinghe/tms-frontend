@@ -94,60 +94,39 @@ export const createAdminChat = async (
   return data;
 };
 
-// ===================== Message APIs =====================
-
-// Send a new message
 export const sendMessage = async (
   dto: CreateMessageDto,
-  options: { chatType: 'Admin_Team' | 'Admin_Dev'; teamId?: string; targetUserId?: string }
+  options: { isGroup?: boolean; teamId?: string; targetUserId?: string }
 ): Promise<Message> => {
   let chatId = dto.chat;
 
   try {
-    // If chatId is missing, we need to create chat first
-    if (!chatId) {
-      let newChat: Chat;
-
-      if (options.chatType === 'Admin_Team' && options.teamId) {
-        // Try to fetch team chat, if not found -> create
-        try {
-          newChat = await getTeamChat(options.teamId);
-        } catch (error: any) {
-          if (error.response?.status === 404) {
-            newChat = await createTeamChat(options.teamId);
-          } else {
-            throw error;
-          }
-        }
-      } else if (options.chatType === 'Admin_Dev' && options.targetUserId) {
-        // Try to fetch admin chat, if not found -> create
-        try {
-          newChat = await getAdminChat(options.targetUserId);
-        } catch (error: any) {
-          if (error.response?.status === 404) {
-            // sender is dto.sender
-            newChat = await createAdminChat(dto.sender, options.targetUserId);
-          } else {
-            throw error;
-          }
-        }
-      } else {
-        throw new Error('Invalid chat creation options');
-      }
-
-      chatId = newChat._id;
+    // 🔹 If chat already exists → just send
+    if (chatId) {
+      const response = await api.post('/messages', dto);
+      return response.data;
     }
 
-    // Send message with chatId
-    const updatedDto = { ...dto, chat: chatId };
-    const { data } = await api.post('/messages', updatedDto);
-    return data;
+    // 🔹 No chatId → create chat first
+    let newChat;
+    if (options.isGroup && options.teamId) {
+      newChat = await createTeamChat(options.teamId);
+    } else if (!options.isGroup && options.targetUserId) {
+      newChat = await createAdminChat(dto.sender, options.targetUserId);
+    } else {
+      throw new Error('Missing teamId or targetUserId for new chat.');
+    }
 
-  } catch (err) {
-    console.error('Error sending message:', err);
-    throw err;
+    // 🔹 Now send message with new chat id
+    const updatedDto = { ...dto, chat: newChat._id };
+    const response = await api.post('/messages', updatedDto);
+    return response.data;
+  } catch (error) {
+    console.error('sendMessage failed:', error);
+    throw error;
   }
 };
+
 
 // Mark message as read 
 export const markMessageAsRead = async (messageId: string, userId: string): Promise<void> => {
