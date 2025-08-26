@@ -1,8 +1,8 @@
 import api from '../api/axios'; 
 
+// ===================== Interfaces =====================
 interface User {
   _id: string;
-  userId?: string;
   email: string;
   fullName: string;
   userRole?: string;
@@ -31,13 +31,13 @@ interface Message {
 interface CreateMessageDto {
   sender: string; 
   content: string;
-  chat: string; 
+  chat?: string; // optional because new chats may not have it yet
 }
 
 interface CreateChatDto {
   chatType: string;
   users: string[];
-  teamId: string;
+  teamId?: string;
   isDeleted: boolean;
 }
 
@@ -47,85 +47,106 @@ interface Team {
   members: string[];
 }
 
-// Fetch current user by ID
-export const getCurrentUser = async (userId: string): Promise<User> => {
-  const response = await api.get(`/user/me/${userId}`);
-  return response.data;
-};
-
-// Fetch all users
-export const getAllUsers = async (): Promise<User[]> => {
-  const response = await api.get('/users');
-  return response.data;
-};
-
-// Fetch all teams
-export const getAllTeams = async (): Promise<Team[]> => {
-  const response = await api.get('/teams');
-  return response.data;
-};
+// ===================== Chat APIs =====================
 
 // Fetch team chat by teamId
 export const getTeamChat = async (teamId: string): Promise<Chat> => {
-  const response = await api.get(`/chat/team/${teamId}`);
-  return response.data;
+  const { data } = await api.get(`/chat/team/${teamId}`);
+  return data;
 };
 
 // Fetch admin chat by userId 
 export const getAdminChat = async (userId: string): Promise<Chat> => {
-  const response = await api.get(`/chat/admin/${userId}`);
-  return response.data;
+  const { data } = await api.get(`/chat/admin/${userId}`);
+  return data;
 };
 
 // Fetch messages by chatId
 export const getMessagesByChat = async (chatId: string): Promise<Message[]> => {
-  const response = await api.get(`/messages/chat/${chatId}`);
-  return response.data;
+  const { data } = await api.get(`/messages/chat/${chatId}`);
+  return data;
 };
 
 // Create a team chat
 export const createTeamChat = async (teamId: string): Promise<Chat> => {
-  const teamResponse = await api.get(`/teams/${teamId}`);
-  const team: Team = teamResponse.data;
+  const { data: team } = await api.get<Team>(`/teams/${teamId}`);
   const createChatDto: CreateChatDto = {
     chatType: 'Admin_Team',
     users: team.members,
     teamId,
     isDeleted: false,
   };
-  const response = await api.post('/chat', createChatDto);
-  return response.data;
+  const { data } = await api.post('/chat', createChatDto);
+  return data;
 };
 
-
 // Create an admin chat
-export const createAdminChat = async (currentUserId: string, targetUserId: string): Promise<Chat> => {
+export const createAdminChat = async (
+  currentUserId: string, 
+  targetUserId: string
+): Promise<Chat> => {
   const createChatDto: CreateChatDto = {
     chatType: 'Admin_Dev',
     users: [currentUserId, targetUserId],
     isDeleted: false,
   };
-  const response = await api.post('/chat', createChatDto);
-  return response.data;
+  const { data } = await api.post('/chat', createChatDto);
+  return data;
 };
 
+// ===================== Message APIs =====================
 
 // Send a new message
-export const sendMessage = async (dto: CreateMessageDto , teamId: string): Promise<Message> => {
+export const sendMessage = async (
+  dto: CreateMessageDto,
+  options: { chatType: 'Admin_Team' | 'Admin_Dev'; teamId?: string; targetUserId?: string }
+): Promise<Message> => {
   let chatId = dto.chat;
+
   try {
-    await getTeamChat(teamId);
-  } catch (error) {
-    if (error.response?.status === 404) {
-      const newChat = await createTeamChat(chatId);
+    // If chatId is missing, we need to create chat first
+    if (!chatId) {
+      let newChat: Chat;
+
+      if (options.chatType === 'Admin_Team' && options.teamId) {
+        // Try to fetch team chat, if not found -> create
+        try {
+          newChat = await getTeamChat(options.teamId);
+        } catch (error: any) {
+          if (error.response?.status === 404) {
+            newChat = await createTeamChat(options.teamId);
+          } else {
+            throw error;
+          }
+        }
+      } else if (options.chatType === 'Admin_Dev' && options.targetUserId) {
+        // Try to fetch admin chat, if not found -> create
+        try {
+          newChat = await getAdminChat(options.targetUserId);
+        } catch (error: any) {
+          if (error.response?.status === 404) {
+            // sender is dto.sender
+            newChat = await createAdminChat(dto.sender, options.targetUserId);
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        throw new Error('Invalid chat creation options');
+      }
+
       chatId = newChat._id;
-    } else {
-      throw error;
     }
+
+    // Send message with chatId
+    const updatedDto = { ...dto, chat: chatId };
+    const { data } = await api.post('/messages', updatedDto);
+    return data;
+
+  } catch (err) {
+    console.error('Error sending message:', err);
+    throw err;
   }
-  const updatedDto = { ...dto, chat: chatId };
-  const response = await api.post('/messages', updatedDto);
-  return response.data;
 };
 
 // Mark message as read 

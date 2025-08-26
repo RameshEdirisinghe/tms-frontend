@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { getAllTeams, getAdminChat, getTeamChat, getMessagesByChat} from '../../services/chatServices';
+import { getAdminChat, getTeamChat, getMessagesByChat} from '../../services/chatServices';
+import { getTeams as getAllTeams } from '../../services/teamService';
 import { getCurrentUser,getAllUsers } from '../../services/userService';
 import ChatHeader from '../../components/chat/ChatHeader';
 import ChatSidebar from '../../components/chat/ChatSidebar';
