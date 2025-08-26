@@ -44,10 +44,10 @@ export const deleteTeam = async (id: string): Promise<Team> => {
     return response.data;
 };
 
-// export const getTeamById = async (id: string): Promise<Team> => {
-//     const response = await api.get(`/teams/${id}`);
-//     return response.data;
-// };
+export const getTeamById = async (id: string): Promise<Team> => {
+    const response = await api.get(`/teams/${id}`);
+    return response.data;
+};
 
 // export const getTeamsByTeamId = async (teamId: string): Promise<Team[]> => {
 //     const response = await api.get(`/teams/team/${teamId}`);
