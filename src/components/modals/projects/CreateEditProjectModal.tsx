@@ -54,8 +54,6 @@ const INPUT_STYLES = {
 const CreateEditProjectModal = ({ isOpen, onOpenChange, selectedItem, module, type }) => {
     const [selectedUsers, setSeletedUsers] = useState([])
 
-    console.log(type)
-
     return (
         <>
         <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -78,7 +76,7 @@ const CreateEditProjectModal = ({ isOpen, onOpenChange, selectedItem, module, ty
                         classNames={INPUT_STYLES}
                     />
                     <div className="w-full h-auto rounded-[12px] border-1 border-stroke bg-background2 p-4">
-                        <Chip size="lg" radius="full" className="bg-background3 text-gray1 border-1 border-stroke" onClose={() => console.log("close")}>Large</Chip>
+                        <Chip size="lg" radius="full" className="bg-background3 text-gray1 border-1 border-stroke">Large</Chip>
                     </div>
                     <Select
                         classNames={{

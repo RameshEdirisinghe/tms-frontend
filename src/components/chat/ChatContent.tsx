@@ -151,8 +151,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         chat: chatId || '',
       };
 
-      console.log('Sending message DTO:', selectedUser);
-
       const backendMsg = await sendMessage(dto, {
         isGroup: selectedUser.isGroup,
         teamId: selectedUser.isGroup ? selectedUser.id.toString() : undefined,
@@ -202,17 +200,14 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
 
   // 🔹 Placeholder handlers for dropdown actions
   const handleArchiveChat = () => {
-    console.log('Archive chat clicked');
     setIsDropdownOpen(false);
   };
 
   const handleMuteChat = () => {
-    console.log('Mute chat clicked');
     setIsDropdownOpen(false);
   };
 
   const handleMarkAllAsUnread = () => {
-    console.log('Mark all as unread clicked');
     setIsDropdownOpen(false);
   };
 
