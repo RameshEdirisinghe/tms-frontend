@@ -10,7 +10,6 @@ const AdminTeams = () => {
     try {
       const response = await getTeams()
       setData(response)
-      // console.log(response)
     } catch (error) {
       console.error('Error fetching users:', error)
     }
