@@ -103,8 +103,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
     };
 
     fetchMessages();
-    const intervalId = setInterval(fetchMessages, 10 * 1000); // Refresh every 10 seconds
-    return () => clearInterval(intervalId);
   }, [users, currentUser._id, onSelectUser]);
 
   const filteredUsers = users.filter((user) =>
