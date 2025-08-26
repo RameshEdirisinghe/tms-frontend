@@ -298,8 +298,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setAdminUnreadCount(calculateUnreadCount(updatedMessages, currentUser._id));
           }
         } catch (err) {
-          console.error('Failed to mark last unread message as read:', err);
-          setError('Failed to mark message as read. Please try again.');
           setTimeout(() => setError(null), 3000);
         }
       }
