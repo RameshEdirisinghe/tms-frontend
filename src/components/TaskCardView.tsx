@@ -55,17 +55,33 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({task, setIsEditing, setTaskD
         <>
             <div className="flex items-start justify-between">
                 <p className="flex-1 text-base font-semibold text-gray1 truncate">{task.name || "Untitled"}</p>
-                <Dropdown>
+                <Dropdown className=" " classNames={{ content: "bg-background2 text-white" }}>
                     <DropdownTrigger>
                         <button className="p-1 text-gray2 hover:text-white">
                             <MoreVertical size={16}/>
                         </button>
                     </DropdownTrigger>
                     <DropdownMenu aria-label="Task Actions">
-                        <DropdownItem key="edit" startContent={<Pencil size={14}/>} onClick={() => setIsEditing(true)}>
+                        <DropdownItem 
+                            key="edit" 
+                            startContent={<Pencil size={14}/>} 
+                            onClick={() => setIsEditing(true)} 
+                            className="!hover:bg-background1 !focus:bg-background1 !text-white"
+                            classNames={{
+                                base: "rounded-[8px] hover:!bg-background3 focus:!bg-background3",
+                            }} 
+                        >
                             Edit
                         </DropdownItem>
-                        <DropdownItem key="delete" startContent={<Trash size={14}/>} onClick={handleDeleteTask}>
+                        <DropdownItem 
+                            key="delete" 
+                            startContent={<Trash size={14}/>} 
+                            onClick={handleDeleteTask} 
+                            className="!hover:bg-background1 !focus:bg-background1 !text-white"
+                            classNames={{
+                                base: "rounded-[8px] hover:!bg-background3 focus:!bg-background3",
+                            }}
+                        >
                             Delete
                         </DropdownItem>
                     </DropdownMenu>

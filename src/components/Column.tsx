@@ -90,11 +90,14 @@ const Column: React.FC<ColumnProps> = ({
                 <div className="flex flex-col gap-3 p-3 mb-4 bg-background2 rounded-lg shadow-inner">
                     {/* Task Name */}
                     <Input
-                        required
+                        isRequired
                         placeholder="Task Name"
                         value={form.title}
                         onChange={(e) => setForm({ ...form, title: e.target.value })}
-                        className="bg-background3 text-white border-gray-600"
+                        className="dark"
+                        classNames={{
+                            inputWrapper: "!bg-background2 !border-1 !border-stroke !rounded-[12px]"
+                        }}
                     />
 
                     {/* Description */}
@@ -103,7 +106,10 @@ const Column: React.FC<ColumnProps> = ({
                         value={form.description}
                         onChange={(e) => setForm({ ...form, description: e.target.value })}
                         minRows={3}
-                        className="bg-background3 text-white border-gray-600"
+                        className="dark"
+                        classNames={{
+                            inputWrapper: "!bg-background2 !border-1 !border-stroke !rounded-[12px]"
+                        }}
                     />
 
                     {/* Assigned Users */}
@@ -112,8 +118,9 @@ const Column: React.FC<ColumnProps> = ({
                         label="Assigned to"
                         selectedKeys={new Set(form.users.map((u) => u.id.toString()))}
                         selectionMode="multiple"
+                        className="dark"
                         classNames={{
-                            trigger: "bg-background3 text-white border-gray-600 py-2",
+                            trigger: "bg-background3 text-white border-gray-600 py-2 hover:bg-background3",
                             value: "flex items-center gap-2 overflow-x-auto scrollbar-hide",
                             listbox: "bg-background3 text-white",
                             popoverContent: "bg-background3 border-gray-600",
@@ -146,7 +153,7 @@ const Column: React.FC<ColumnProps> = ({
                         }}
                     >
                         {(user) => (
-                            <SelectItem key={user.id} textValue={user.fullName}>
+                            <SelectItem key={user.id} textValue={user.fullName} className="dark" classNames={{wrapper: "hover:bg-background3"}}> 
                                 <div className="flex items-center gap-2">
                                     <Avatar radius="full" size="sm" src={user.avatar} />
                                     <div className="flex flex-col min-w-0">
@@ -163,14 +170,19 @@ const Column: React.FC<ColumnProps> = ({
                         label="Task Date Range"
                         value={form.dateRange}
                         onChange={(value) => value && setForm({ ...form, dateRange: value })}
-                        className="bg-background3 text-white border-gray-600"
+                        className="dark"
+                        classNames={{
+                            inputWrapper: "bg-background3",
+                            calendarContent: "dark",
+                            popoverContent: "dark"
+                        }}
                         isRequired
                     />
 
                     {/* Buttons */}
-                    <div className="flex gap-2 mt-1">
+                    <div className="flex gap-2 mt-1 w-full justify-between">
                         <Button
-                            className="flex-1"
+                            className="bg-primary text-white"
                             disabled={
                                 !form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end
                             }
@@ -180,7 +192,7 @@ const Column: React.FC<ColumnProps> = ({
                         </Button>
                         <Button
                             variant="flat"
-                            className="flex-1"
+                            className="bg-background3 text-white grow"
                             onClick={() => setIsFormVisible(false)}
                         >
                             Cancel

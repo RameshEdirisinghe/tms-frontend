@@ -37,50 +37,50 @@ export interface TaskFormState {
 export const COLUMNS = ["To Do", "In Progress", "Finished"] as const;
 export type ColumnType = (typeof COLUMNS)[number];
 
-/* const mockUsers: User[] = [
-    {
-        id: 1,
-        fullName: "User 1",
-        username: "user1",
-        email: "user1@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user1"
-    },
-    {
-        id: 2,
-        fullName: "User 2",
-        username: "user2",
-        email: "user2@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user2"
-    },
-    {
-        id: 3,
-        fullName: "User 3",
-        username: "user3",
-        email: "user3@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user3"
-    },
-    {
-        id: 4,
-        fullName: "User 4",
-        username: "user4",
-        email: "user4@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user4"
-    },
-    {
-        id: 5,
-        fullName: "User 5",
-        username: "user5",
-        email: "user5@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user5"
-    },
-    {
-        id: 6,
-        fullName: "User 6",
-        username: "user6",
-        email: "user6@example.com",
-        avatar: "https://i.pravatar.cc/150?u=user6"
-    },
-]; */
+let mockUsers: User[] = [
+    // {
+    //     id: 1,
+    //     fullName: "User 1",
+    //     username: "user1",
+    //     email: "user1@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user1"
+    // },
+    // {
+    //     id: 2,
+    //     fullName: "User 2",
+    //     username: "user2",
+    //     email: "user2@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user2"
+    // },
+    // {
+    //     id: 3,
+    //     fullName: "User 3",
+    //     username: "user3",
+    //     email: "user3@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user3"
+    // },
+    // {
+    //     id: 4,
+    //     fullName: "User 4",
+    //     username: "user4",
+    //     email: "user4@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user4"
+    // },
+    // {
+    //     id: 5,
+    //     fullName: "User 5",
+    //     username: "user5",
+    //     email: "user5@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user5"
+    // },
+    // {
+    //     id: 6,
+    //     fullName: "User 6",
+    //     username: "user6",
+    //     email: "user6@example.com",
+    //     avatar: "https://i.pravatar.cc/150?u=user6"
+    // },
+];
 
 const mockTasks: Task[] = [
   {
@@ -140,7 +140,7 @@ interface KanbanBoardProps {
 }
 
 const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
-  const [mockUsers, setMockUsers] = useState([]);
+  //const [mockUsers, setMockUsers] = useState([]);
 
   useEffect(() => {
     fetchMockUsers();
@@ -161,7 +161,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
         avatar: member.profilePic || "https://i.pravatar.cc/150?u=fallback",
       }));
 
-      setMockUsers(transformedUsers);
+      mockUsers = transformedUsers
     }
   };
 
