@@ -128,9 +128,9 @@ const TaskCardEdit: React.FC<TaskCardEditProps> = ({
               {visibleItems.map((item) => {
                 const user = item.data as User;
                 return (
-                  <div key={user.id} className="flex items-center gap-2">
+                  <div key={user.id} className="flex items-center">
                     <Avatar radius="full" size="sm" src={user.avatar} />
-                    <span className="text-sm truncate text-white">{user.fullName}</span>
+                    <span className="text-sm truncate text-white"></span>
                   </div>
                 );
               })}

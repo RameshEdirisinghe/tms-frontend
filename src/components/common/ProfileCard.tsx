@@ -92,7 +92,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
     };
 
     return (
-        <div className="w-full h-[480px]  rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
+        <div className="w-full min-h-[315px]  rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
             <div className="flex items-start gap-4">
                 <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
