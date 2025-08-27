@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+/* eslint-disable prettier/prettier */
+import React, { useState, useCallback } from "react";
 import { Select, SelectItem, DateRangePicker, Avatar, Button } from "@heroui/react";
 import { parseDate } from "@internationalized/date";
 import { updateKanbanItem } from "../services/kanbanService";
@@ -23,22 +24,6 @@ const TaskCardEdit: React.FC<TaskCardEditProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
 
-  // Pre-fill form with task data
-  useEffect(() => {
-    const assignedUsers = members.filter((m) =>
-      task.users.some((u) => u.id.toString() === m.id)
-    );
-    setEditForm({
-      title: task.name || "",
-      description: task.description || "",
-      users: assignedUsers,
-      dateRange: {
-        start: parseDate(task.startDate || new Date().toISOString().split("T")[0]),
-        end: parseDate(task.endDate || new Date().toISOString().split("T")[0]),
-      },
-    });
-  }, [task, members, setEditForm]);
-
   const handleUpdateTask = useCallback(async () => {
     if (!editForm.title || !editForm.users.length || !editForm.dateRange.start || !editForm.dateRange.end) {
       alert("Please fill all required fields");
@@ -54,6 +39,8 @@ const TaskCardEdit: React.FC<TaskCardEditProps> = ({
       status: task.status,
       teamId: task.teamId,
     };
+
+    console.log("UPDATE :: ", updatedData);
 
     try {
       setLoading(true);
@@ -159,9 +146,9 @@ const TaskCardEdit: React.FC<TaskCardEditProps> = ({
             key={user.id.toString()}
             textValue={user.fullName}
             className={
-              editForm.users.some((u) => u.id.toString() === user.id.toString())
-                ? "bg-primaryShade/20"
-                : ""
+              editForm.users.some((u) => u.id === user.id)
+                ? "bg-primaryShade/20 text-white"
+                : "text-white"
             }
           >
             <div className="flex items-center gap-2">
