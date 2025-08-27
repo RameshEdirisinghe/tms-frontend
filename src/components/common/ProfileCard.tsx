@@ -9,12 +9,10 @@ interface ProfileCardProps {
     user: ProfileCardUser;
     onEditImage?: () => void;
 }
-
 const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
     const [currentProject, setCurrentProject] = useState<Project | null>(null);
     const [loadingProject, setLoadingProject] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
-
     useEffect(() => {
         const fetchProject = async () => {
             if (!user.teamId?._id) return;
@@ -30,7 +28,6 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
         };
         fetchProject();
     }, [user.teamId?._id]);
-
     const UserAvatar = () => (
         <div className="relative w-[62px] h-[62px] group">
             {user.profilePic ? (
@@ -54,13 +51,11 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
             )}
         </div>
     );
-
     const TeamAvatars = () =>
         user.teamId?.members?.length ? (
             <AvatarGroup max={10} className="overflow-visible px-2">
                 {user.teamId.members.map((member) => {
                     const firstName = member.fullName ? member.fullName.split(" ")[0] : "Unknown";
-
                     return (
                         <Tooltip
                             key={member._id}
@@ -85,14 +80,12 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                 You haven't added any team members yet.
             </p>
         );
-
     const handlePasswordSave = (existingPassword: string, newPassword: string) => {
         alert("Password changed successfully!");
         setIsChangePasswordOpen(false);
     };
-
     return (
-        <div className="w-full h-[480px]  rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
+        <div className="w-full min-h-[315px]  rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
             <div className="flex items-start gap-4">
                 <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
@@ -116,7 +109,6 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                             </button>
                         </Tooltip>
                     </div>
-
                     <div className="flex flex-col gap-0">
                         <p className="text-[14px] text-white select-none">{user.jobRole || "-"}</p>
                         <p className="text-[14px] text-white select-none">
@@ -125,14 +117,12 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                     </div>
                 </div>
             </div>
-
             <div className="flex flex-col gap-2 w-full">
                 <p className="text-[16px] font-medium text-white select-none">
                     <strong>{user.teamId?.name}</strong> Members
                 </p>
                 <TeamAvatars />
             </div>
-
             {user.teamId && (
                 <div className="w-full bg-primaryShade rounded-[16px] flex flex-col gap-1">
                     <p className="w-full text-start text-[16px] font-normal text-white select-none p-4">
@@ -140,16 +130,15 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
                         {loadingProject ? (
                             <p className="px-0 py-2 text-white">Loading project...</p>
                         ) : currentProject ? (
-                                <p className="px-0 py-2 text-[16px] font-semibold text-white select-none">
-                                    {currentProject.title}
-                                </p>
+                            <p className="px-0 py-2 text-[16px] font-semibold text-white select-none">
+                                {currentProject.title}
+                            </p>
                         ) : (
                             <p className="px-0 py-2 text-white select-none">No project assigned yet.</p>
                         )}
                     </p>
                 </div>
             )}
-
             {/* Change Password Modal */}
             <ChangePasswordModal
                 isOpen={isChangePasswordOpen}
@@ -159,5 +148,4 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
         </div>
     );
 };
-
 export default ProfileCard;
