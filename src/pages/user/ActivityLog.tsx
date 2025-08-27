@@ -159,7 +159,7 @@ const ActivityLog = () => {
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto pr-2 scrollbar-gutter:stable">
                 {loading ? (
                     <div className="w-full h-[650px] flex justify-center items-center">
                         <Spinner color="primary" style={{transform: 'scale(1.5)'}}/>
