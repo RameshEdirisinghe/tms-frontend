@@ -1,11 +1,11 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useDrag } from "react-dnd";
 import TaskCardView from "./TaskCardView";
 import TaskCardEdit from "./TaskCardEdit";
 import { parseDate } from "@internationalized/date";
 
 interface User {
-    id: number;
+    id: string; // Changed to string
     fullName: string;
     username: string;
     email: string;
@@ -17,7 +17,7 @@ interface Task {
     name: string;
     description: string;
     status: string;
-    users: { id: number }[];
+    users: { id: { _id: string; email: string; fullName: string } }[];
     startDate: string;
     endDate: string;
     teamId: string;
@@ -57,14 +57,37 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
     const [editForm, setEditForm] = useState<TaskFormState>({
         title: task.name,
         description: task.description,
-        users: task.users
-            .map((u) => members.find((m) => m.id === u.id))
-            .filter(Boolean) as User[],
+        users: (() => {
+            console.log("Task Users for task", task.id, ":", task.users);
+            console.log("Members in TaskCard:", members);
+            const uniqueUserIds = new Set(
+                task.users.filter((u) => u && u.id && u.id._id).map((u) => u.id._id)
+            );
+            return Array.from(uniqueUserIds)
+                .map((userId) => {
+                    const member = members.find((m) => m.id === userId);
+                    if (member) {
+                        return {
+                            ...member,
+                            username: member.username || `user-${member.id}`,
+                            avatar: member.avatar || "",
+                        };
+                    }
+                    console.warn(`No member found for id: ${userId}`);
+                    return null;
+                })
+                .filter(Boolean) as User[];
+        })(),
         dateRange: {
             start: parseDate(task.startDate),
             end: parseDate(task.endDate),
         },
     });
+
+    useEffect(() => {
+        console.log("Members in TaskCard for task", task.id, ":", members);
+        console.log("Edit Form Updated:", editForm);
+    }, [editForm, task.id, members]);
 
     const dragRef = useRef<HTMLDivElement>(null);
     drag(dragRef);

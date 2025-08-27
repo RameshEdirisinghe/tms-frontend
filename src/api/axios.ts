@@ -3,8 +3,8 @@ import Cookies from 'js-cookie';
 
 const api = axios.create({
 
-    // baseURL: 'http://localhost:3000',
-    baseURL: 'https://api.tms.residue.technook.lk',
+    baseURL: 'http://localhost:3000',
+    // baseURL: 'https://api.tms.residue.technook.lk',
     withCredentials: true,
     timeout: 10000,
 });
