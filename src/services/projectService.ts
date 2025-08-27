@@ -95,8 +95,9 @@ export const removeUserFromProject = async (
     return response.data;
 };
 
-export const deleteProject = async (id: string): Promise<{ message: string }> => {
+export const deleteProject = async (id: string): Promise<Project> => {
     const response = await api.delete(`/projects/${id}`);
+    console.log(response)
     return response.data;
 };
 

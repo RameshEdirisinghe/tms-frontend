@@ -44,24 +44,4 @@ export const projectDataTable = {
             isVisible: true,
         },
     },
-    data: [
-        {
-            id: 1,
-            title: "Property Management System",
-            description: "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-            teams: "Blue Team",
-            createdAt: "Aug 18, 2025",
-            status: "active",
-            age: "29",
-        },
-        {
-            id: 2,
-            title: "Learning Management System",
-            description: "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-            teams: "Red Team",
-            createdAt: "Aug 18, 2025",
-            status: "active",
-            age: "29",
-        },
-    ]
 }
