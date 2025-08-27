@@ -4,7 +4,7 @@ import UserListItem from './UserListItem';
 import axios from 'axios';
 
 interface User {
-  id: number;
+  id: number | string;
   name: string;
   avatar: string;
   profilePic?: string | null;
@@ -27,14 +27,21 @@ interface ChatSidebarProps {
   onSelectUser: (user: User) => void;
   currentUser: { _id: string; userId: string; email: string; fullName: string };
   users: User[];
+  refreshCounter: number;
 }
 
-const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, users }) => {
-  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+const ChatSidebar: React.FC<ChatSidebarProps> = ({ 
+  onSelectUser, 
+  currentUser, 
+  users, 
+  refreshCounter 
+}) => {
+  const [selectedUserId, setSelectedUserId] = useState<number | string | null>(null);
   const [chatData, setChatData] = useState<
-    Record<number, { text: string; time: string; hasUnread: boolean; unreadCount: number }>
+    Record<string, { text: string; time: string; hasUnread: boolean; unreadCount: number }>
   >({});
   const [search, setSearch] = useState('');
+  
   // Format timestamp to "HH:mm" for today or "MMM d" for other days
   const formatTime = (isoString: string): string => {
     const date = new Date(isoString);
@@ -49,19 +56,28 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
+  // Calculate unread count for a user
+  const calculateUnreadCount = (messages: Message[], currentUserId: string): number => {
+    return messages.filter(
+      (msg: Message) => !msg.readBy.some((u) => u._id === currentUserId)
+    ).length;
+  };
+
   // Fetch messages for all chats to get last message and unread counts
   useEffect(() => {
     const fetchMessages = async () => {
-      const newChatData: Record<number, { text: string; time: string; hasUnread: boolean; unreadCount: number }> = {};
+      const newChatData: Record<string, { text: string; time: string; hasUnread: boolean; unreadCount: number }> = {};
+      
       for (const user of users) {
+        const userKey = typeof user.id === 'number' ? user.id.toString() : user.id;
+        
         if (user.chatId) {
           try {
             const messages = await getMessagesByChat(user.chatId);
             const lastMessage = messages[messages.length - 1];
-            const unreadCount = messages.filter(
-              (msg: Message) => !msg.readBy.some((u) => u._id === currentUser._id)
-            ).length;
-            newChatData[user.id] = {
+            const unreadCount = calculateUnreadCount(messages, currentUser._id);
+            
+            newChatData[userKey] = {
               text: lastMessage?.content || 'No messages yet',
               time: lastMessage ? formatTime(lastMessage.sendAt) : '',
               hasUnread: unreadCount > 0,
@@ -69,7 +85,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
             };
           } catch (err) {
             console.error(`Failed to fetch messages for chat ${user.chatId}:`, err);
-            newChatData[user.id] = {
+            newChatData[userKey] = {
               text: 'No messages yet',
               time: '',
               hasUnread: false,
@@ -77,7 +93,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
             };
           }
         } else {
-          newChatData[user.id] = {
+          newChatData[userKey] = {
             text: 'No messages yet',
             time: '',
             hasUnread: false,
@@ -85,24 +101,32 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
           };
         }
       }
+      
       setChatData(newChatData);
+      
+      // Select the user with the most recent message if none is selected
       if (users.length > 0 && !selectedUserId) {
         const mostRecentUser = users.reduce((prev, curr) => {
-          const prevTime = newChatData[prev.id]?.time
-            ? new Date(newChatData[prev.id].time).getTime()
+          const prevKey = typeof prev.id === 'number' ? prev.id.toString() : prev.id;
+          const currKey = typeof curr.id === 'number' ? curr.id.toString() : curr.id;
+          
+          const prevTime = newChatData[prevKey]?.time
+            ? new Date(newChatData[prevKey].time).getTime()
             : 0;
-          const currTime = newChatData[curr.id]?.time
-            ? new Date(newChatData[curr.id].time).getTime()
+          const currTime = newChatData[currKey]?.time
+            ? new Date(newChatData[currKey].time).getTime()
             : 0;
+            
           return currTime > prevTime ? curr : prev;
         }, users[0]);
+        
         setSelectedUserId(mostRecentUser.id);
         onSelectUser(mostRecentUser);
       }
     };
 
     fetchMessages();
-  }, [users, currentUser._id, onSelectUser]);
+  }, [users, currentUser._id, onSelectUser, refreshCounter]);
 
   const filteredUsers = users.filter((user) =>
     user.name.toLowerCase().includes(search.toLowerCase())
@@ -135,15 +159,17 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
           </div>
         ) : (
           filteredUsers.map((user) => {
-            const lastMessage = chatData[user.id] || {
+            const userKey = typeof user.id === 'number' ? user.id.toString() : user.id;
+            const lastMessage = chatData[userKey] || {
               text: 'No messages yet',
               time: '',
               hasUnread: false,
               unreadCount: 0,
             };
+            
             return (
               <UserListItem
-                key={user.id}
+                key={userKey}
                 id={user.id}
                 name={user.name}
                 avatar={user.profilePic || user.avatar}

@@ -108,6 +108,7 @@ export const sendMessage = async (
 
     let newChat;
     if (options.isGroup && options.teamId) {
+      console.log('Creating new team chat for teamId:', options);
       newChat = await createTeamChat(options.teamId);
     } else if (!options.isGroup && options.targetUserId) {
       newChat = await createAdminChat(dto.sender, options.targetUserId);

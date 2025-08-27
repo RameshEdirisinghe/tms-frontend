@@ -192,7 +192,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           }
         }
       } catch (err) {
-        setError('Failed to load chats or messages. Please try again.');
         console.error('Error fetching chats/messages:', err);
       } finally {
         setLoading(false);
@@ -226,7 +225,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setNoTeamMessage('No messages yet');
           } else {
             console.error('Failed to refresh team chat messages:', err);
-            setError('Failed to refresh team messages. Please try again.');
             setTimeout(() => setError(null), 3000);
           }
         }
@@ -246,7 +244,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setNoAdminMessage('No messages on admin side');
           } else {
             console.error('Failed to refresh admin chat messages:', err);
-            setError('Failed to refresh admin messages. Please try again.');
             setTimeout(() => setError(null), 3000);
           }
         }
@@ -301,7 +298,6 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
           }
         } catch (err) {
           console.error('Failed to mark message as read:', err);
-          setError('Failed to mark message as read. Please try again.');
           setTimeout(() => setError(null), 3000);
         }
       }
