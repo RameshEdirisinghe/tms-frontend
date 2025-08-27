@@ -10,14 +10,20 @@ import {
 import { OctagonAlert } from "lucide-react"
 import { deleteUser } from "../../services/userService"
 import { deleteTeam } from "../../services/teamService"
+import { deleteProject } from "../../services/projectService"
 
 const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) => {
+    const [loading, setLoading] = useState(false)
+
     const deleteHandler = async (onClose) => {
+        setLoading(true)
         try {
             const res = module === "users" 
                 ? await deleteUser(selectedItem?.userId)
                 : module === "teams"
                 ? await deleteTeam(selectedItem?._id)
+                : module === "projects"
+                ? await deleteProject(selectedItem?._id)
                 : null
             if(res){
                 addToast({
@@ -38,6 +44,8 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) =
             })
         } catch (err) {
             console.error(`Failed to delete ${selectedItem?.fullName || selectedItem?.name || selectedItem?.title} :`, err)
+        } finally{
+            setLoading(false)
         }
     }
 
@@ -70,6 +78,7 @@ const DeleteModal = ({ isOpen, onOpenChange, selectedItem, module, callBack }) =
                             className="rounded-[8px]"
                             onPress={()=>{deleteHandler(onClose)}}
                             isDisabled={selectedItem?.userRole == 'SuperAdmin'}
+                            isLoading={loading}
                         >
                             Delete
                         </Button>

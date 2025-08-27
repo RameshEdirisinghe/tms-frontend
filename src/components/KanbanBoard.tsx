@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import Column from "./Column";
 import { parseDate, CalendarDate } from "@internationalized/date";
-import { getTeamById } from "../services/teamService";
+import { getKanbanItemsByTeam, addKanbanItem, changeStatus } from "../services/kanbanService";
+import { getCurrentUser } from "../services/userService";
 
+// -------------------- Interfaces --------------------
 export interface User {
-  id: number;
+  id: string; // Maps to _id from teamId.members
   fullName: string;
-  username: string;
-  email: string;
-  avatar: string;
+  username?: string; // Optional, as not provided in teamId.members
+  email?: string; // Optional, as not provided in teamId.members
+  avatar: string; // Maps to profilePic
 }
 
 export interface Task {
@@ -18,7 +20,7 @@ export interface Task {
   name: string;
   description: string;
   status: ColumnType;
-  users: { id: number }[];
+  users: { id: string }[];
   startDate: string;
   endDate: string;
   teamId: string;
@@ -34,147 +36,50 @@ export interface TaskFormState {
   };
 }
 
+// Interface for teamId structure (for backend response)
+interface Team {
+  _id: string;
+  name: string;
+  members?: User[];
+}
+
+// Interface for creating new Kanban items (without _id)
+export interface KanbanItemInput {
+  teamId: string; // Backend expects string _id
+  title: string;
+  description?: string;
+  assignedTo?: string[];
+  assignedBy?: string;
+  supervisorId?: string;
+  status?: string;
+  tags?: string[];
+  priority?: string;
+  startDate?: string;
+  dueDate?: string;
+  createdBy?: string;
+}
+
+// Interface for Kanban items returned from the backend (with _id)
+export interface KanbanItem extends KanbanItemInput {
+  _id: string;
+  teamId: Team; // Backend returns full team object
+}
+
 export const COLUMNS = ["To Do", "In Progress", "Finished"] as const;
 export type ColumnType = (typeof COLUMNS)[number];
 
-let mockUsers: User[] = [
-    // {
-    //     id: 1,
-    //     fullName: "User 1",
-    //     username: "user1",
-    //     email: "user1@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user1"
-    // },
-    // {
-    //     id: 2,
-    //     fullName: "User 2",
-    //     username: "user2",
-    //     email: "user2@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user2"
-    // },
-    // {
-    //     id: 3,
-    //     fullName: "User 3",
-    //     username: "user3",
-    //     email: "user3@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user3"
-    // },
-    // {
-    //     id: 4,
-    //     fullName: "User 4",
-    //     username: "user4",
-    //     email: "user4@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user4"
-    // },
-    // {
-    //     id: 5,
-    //     fullName: "User 5",
-    //     username: "user5",
-    //     email: "user5@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user5"
-    // },
-    // {
-    //     id: 6,
-    //     fullName: "User 6",
-    //     username: "user6",
-    //     email: "user6@example.com",
-    //     avatar: "https://i.pravatar.cc/150?u=user6"
-    // },
-];
+// -------------------- Helper --------------------
+const formatDate = (date: CalendarDate) =>
+  `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
 
-const mockTasks: Task[] = [
-  {
-    id: "1",
-    name: "Design UI Mockups",
-    description: "Create wireframes for all main screens",
-    status: "To Do",
-    users: [{ id: 1 }, { id: 2 }],
-    startDate: "2025-06-20",
-    endDate: "2025-06-25",
-    teamId: "team1",
-  },
-  {
-    id: "2",
-    name: "Implement Auth System",
-    description: "Set up JWT authentication",
-    status: "In Progress",
-    users: [{ id: 3 }],
-    startDate: "2025-06-18",
-    endDate: "2025-06-22",
-    teamId: "team1",
-  },
-  {
-    id: "3",
-    name: "Database Optimization",
-    description: "Optimize SQL queries for performance",
-    status: "In Progress",
-    users: [{ id: 4 }, { id: 5 }],
-    startDate: "2025-06-21",
-    endDate: "2025-06-28",
-    teamId: "team1",
-  },
-  {
-    id: "4",
-    name: "Write Unit Tests",
-    description: "Add unit tests for backend APIs",
-    status: "To Do",
-    users: [{ id: 2 }, { id: 6 }],
-    startDate: "2025-06-23",
-    endDate: "2025-06-30",
-    teamId: "team1",
-  },
-  {
-    id: "5",
-    name: "Deploy to Production",
-    description: "Deploy latest version to production server",
-    status: "Finished",
-    users: [{ id: 1 }, { id: 3 }, { id: 5 }],
-    startDate: "2025-06-15",
-    endDate: "2025-06-17",
-    teamId: "team1",
-  },
-];
-
-interface KanbanBoardProps {
-  kanbanItems?: Task[];
-}
-
-const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
-  //const [mockUsers, setMockUsers] = useState([]);
-
-  useEffect(() => {
-    fetchMockUsers();
-  }, []);
-
-  const fetchMockUsers = async () => {
-    const teamId = localStorage.getItem("teamid");
-    if (teamId) {
-      const team = await getTeamById(JSON.parse(teamId));
-
-      console.log(team.members);
-
-      const transformedUsers = team.members.map((member, index) => ({
-        id: index + 1, 
-        fullName: member.fullName,
-        username: member.userId, 
-        //email: `${member.userId.toLowerCase()}@example.com`, 
-        avatar: member.profilePic || "https://i.pravatar.cc/150?u=fallback",
-      }));
-
-      mockUsers = transformedUsers
-    }
-  };
-
-  console.log("mock user check", mockUsers);
-
+// -------------------- Component --------------------
+const KanbanBoard: React.FC = () => {
   const [taskData, setTaskData] = useState<Record<ColumnType, Task[]>>({
     "To Do": [],
     "In Progress": [],
-    Finished: [],
+    "Finished": [],
   });
-
-  useEffect(() => {}, [kanbanItems]);
-
+  const [members, setMembers] = useState<User[]>([]);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [form, setForm] = useState<TaskFormState>({
     title: "",
@@ -183,73 +88,172 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
     dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
   });
 
+
+
+  // -------------------- Fetch Tasks and Members --------------------
   useEffect(() => {
-    const initialTaskData: Record<ColumnType, Task[]> = {
-      "To Do": [],
-      "In Progress": [],
-      Finished: [],
+    const fetchData = async () => {
+      try {
+        const user = await getCurrentUser();
+        const teamId = user.teamId?._id;
+        const userId = user._id;
+
+        if (!teamId || !userId) {
+          console.error("Team ID or User ID is undefined");
+          // alert("Unable to fetch data: No team ID or user ID found");
+          return;
+        }
+
+        // Set members from teamId.members
+        const teamMembers = user.teamId?.members || [];
+        console.log("Fetched team members:", teamMembers); // Debug members
+        setMembers(
+          teamMembers.map((m: any) => ({
+            id: m._id,
+            fullName: m.fullName,
+            username: m.username || `user-${m._id}`,
+            email: m.email || `unknown-${m._id}@example.com`,
+            avatar: m.profilePic || "https://i.pravatar.cc/150?img=1",
+          }))
+        );
+
+        // Fetch tasks
+        const fetched: KanbanItem[] = await getKanbanItemsByTeam(teamId);
+        console.log("Fetched tasks:", fetched); // Debug tasks
+
+        const tasks: Task[] = fetched.map((t: KanbanItem) => ({
+          id: t._id,
+          name: t.title,
+          description: t.description || "",
+          status: (COLUMNS.includes(t.status as any) ? t.status : "To Do") as ColumnType,
+          users: (t.assignedTo || []).map((userId: string) => ({ id: userId })),
+          startDate: t.startDate?.split("T")[0] || formatDate(parseDate("2025-06-20")),
+          endDate: t.dueDate?.split("T")[0] || formatDate(parseDate("2025-06-27")),
+          teamId: t.teamId._id,
+        }));
+
+        const initialTaskData: Record<ColumnType, Task[]> = {
+          "To Do": [],
+          "In Progress": [],
+          "Finished": [],
+        };
+        tasks.forEach((task) => initialTaskData[task.status].push(task));
+        setTaskData(initialTaskData);
+      } catch (error) {
+        console.error("Error fetching data:", error);
+        alert("Failed to fetch tasks or team members");
+      }
     };
-    mockTasks.forEach((task) => {
-      initialTaskData[task.status].push(task);
-    });
-    setTaskData(initialTaskData);
+    fetchData();
   }, []);
 
-  const handleAddTask = () => {
-    if (
-      !form.title ||
-      !form.users.length ||
-      !form.dateRange.start ||
-      !form.dateRange.end
-    ) {
+  // -------------------- Add Task --------------------
+  const handleAddTask = async () => {
+    if (!form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end) {
+      console.log("Form validation failed:", { title: form.title, users: form.users, dateRange: form.dateRange }); // Debug form
       alert("Please fill all required fields");
       return;
     }
 
-    const newTask: Task = {
-      id: Math.random().toString(36).slice(2, 11),
-      name: form.title,
-      description: form.description,
-      status: "To Do",
-      users: form.users.map((user) => ({ id: user.id })),
-      startDate: form.dateRange.start.toString(),
-      endDate: form.dateRange.end.toString(),
-      teamId: "team1",
-    };
+    try {
+      const user = await getCurrentUser();
+      const teamId = user.teamId?._id;
+      const userId = user._id;
 
-    setTaskData((prev) => ({
-      ...prev,
-      "To Do": [...prev["To Do"], newTask],
-    }));
+      if (!teamId || !userId) {
+        console.error("Team ID or User ID is unavailable", { teamId, userId });
+        alert("Team ID or User ID is unavailable");
+        return;
+      }
 
-    setForm({
-      title: "",
-      description: "",
-      users: [],
-      dateRange: {
-        start: parseDate("2025-06-20"),
-        end: parseDate("2025-06-27"),
-      },
-    });
-    setIsFormVisible(false);
-  };
+      // Log selected users for debugging
+      console.log("Selected users for new task:", form.users);
 
-  const handleDrop = (item: Task, newColumn: ColumnType) => {
-    setTaskData((prev) => {
-      const next: Record<ColumnType, Task[]> = {
-        "To Do": prev["To Do"].filter((t) => t.id !== item.id),
-        "In Progress": prev["In Progress"].filter((t) => t.id !== item.id),
-        Finished: prev["Finished"].filter((t) => t.id !== item.id),
+      // Prepare task for backend
+      const newTask: KanbanItemInput = {
+        title: form.title,
+        description: form.description,
+        status: "To Do",
+        assignedTo: form.users.map((u) => u.id),
+        assignedBy: userId,
+        supervisorId: userId,
+        createdBy: userId,
+        teamId: teamId, // Send string _id
+        startDate: new Date(formatDate(form.dateRange.start)).toISOString(),
+        dueDate: new Date(formatDate(form.dateRange.end)).toISOString(),
       };
-      next[newColumn] = [...next[newColumn], { ...item, status: newColumn }];
-      return next;
-    });
+
+      // Save task to backend
+      const savedTask: KanbanItem = await addKanbanItem(newTask);
+      console.log("Saved task from backend:", savedTask); // Debug backend response
+
+      // Map saved task to frontend Task type
+      const frontendTask: Task = {
+        id: savedTask._id,
+        name: savedTask.title,
+        description: savedTask.description || "",
+        status: (savedTask.status || "To Do") as ColumnType,
+        users: (savedTask.assignedTo || []).map((userId: string) => ({ id: userId })),
+        startDate: savedTask.startDate?.split("T")[0] || formatDate(form.dateRange.start),
+        endDate: savedTask.dueDate?.split("T")[0] || formatDate(form.dateRange.end),
+        teamId: savedTask.teamId._id,
+      };
+
+      // Update local state
+      setTaskData((prev) => ({
+        ...prev,
+        "To Do": [...prev["To Do"], frontendTask],
+      }));
+
+      // Reset form
+      setForm({
+        title: "",
+        description: "",
+        users: [],
+        dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
+      });
+      setIsFormVisible(false);
+    } catch (error) {
+      console.error("Error adding task:", error);
+      alert("Failed to add task. Please try again.");
+    }
   };
 
+  // -------------------- Drag & Drop --------------------
+  const handleDrop = async (item: Task, newColumn: ColumnType) => {
+    try {
+      const user = await getCurrentUser();
+      const changerId = user._id;
+
+      if (!changerId) {
+        console.error("User ID is unavailable");
+        alert("User ID is unavailable");
+        return;
+      }
+
+      // Update backend status
+      await changeStatus(item.id, newColumn, changerId);
+
+      // Update frontend state
+      setTaskData((prev) => {
+        const next: Record<ColumnType, Task[]> = {
+          "To Do": prev["To Do"].filter((t) => t.id !== item.id),
+          "In Progress": prev["In Progress"].filter((t) => t.id !== item.id),
+          "Finished": prev["Finished"].filter((t) => t.id !== item.id),
+        };
+        next[newColumn] = [...next[newColumn], { ...item, status: newColumn }];
+        return next;
+      });
+    } catch (error) {
+      console.error("Failed to update task status:", error);
+      alert("Only assigned user, assigner or supervisor can update status");
+    }
+  };
+
+  // -------------------- Render --------------------
   return (
     <DndProvider backend={HTML5Backend}>
-      <div className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-2xl border-1 border-gray3 overflow-hidden">
-        {/* Header */}
+      <div className="flex flex-col w-full h-full gap-4 p-4 bg-background2 rounded-2xl border border-gray3 overflow-hidden">
         <div className="flex flex-row justify-between items-center">
           <div>
             <h2 className="text-lg font-semibold text-white">Task Board</h2>
@@ -263,7 +267,6 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
           </button>
         </div>
 
-        {/* Columns */}
         <div className="grid grid-cols-3 gap-4 w-full h-full overflow-hidden">
           {COLUMNS.map((col) => (
             <Column
@@ -277,7 +280,7 @@ const KanbanBoard: React.FC<KanbanBoardProps> = ({ kanbanItems }) => {
               isAddTaskAllowed={col === "To Do"}
               isFormVisible={isFormVisible}
               setIsFormVisible={setIsFormVisible}
-              members={mockUsers}
+              members={members}
               setTaskData={setTaskData}
             />
           ))}

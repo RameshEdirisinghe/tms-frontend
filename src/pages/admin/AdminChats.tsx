@@ -24,6 +24,7 @@ interface BackendUser {
   email: string;
   fullName: string;
   userRole?: string;
+  profilePic?: string;
 }
 
 interface Team {
@@ -147,7 +148,7 @@ const AdminChats: React.FC = () => {
           const team = item.team;
           const chatId = item.chat?._id || null;
           mappedUsers.push({
-            id: idCounter++,
+            id: team._id,
             name: team.name,
             avatar: `https://i.pravatar.cc/150?img=${idCounter}`,
             online: false,

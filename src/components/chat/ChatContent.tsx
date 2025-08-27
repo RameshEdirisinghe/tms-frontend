@@ -7,7 +7,7 @@ import { Spinner } from '@heroui/react';
 import axios from 'axios';
 
 interface User {
-  id: number;
+  id: number | string;
   name: string;
   avatar: string;
   online: boolean;
@@ -22,6 +22,7 @@ interface BackendUser {
   email: string;
   fullName: string;
   userRole?: string;
+  profilePic?: string;
 }
 
 interface Message {
@@ -33,6 +34,8 @@ interface Message {
   delivered?: boolean;
   edited?: boolean;
   deleted?: boolean;
+  readBy?: string[];
+  _id: string;
 }
 
 interface BackendMessage {
@@ -47,7 +50,7 @@ interface BackendMessage {
 interface ChatContentProps {
   selectedUser: User | null;
   currentUser: BackendUser;
-  onChatCreated?: (userId: number, chatId: string) => void;
+  onChatCreated?: (userId: number | string, chatId: string) => void;
 }
 
 const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, onChatCreated }) => {
@@ -65,6 +68,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
     const isSent = backendMsg.sender._id === currentUser._id;
     return {
       id: index + 1,
+      _id: backendMsg._id,
       type: isSent ? 'sent' : 'received',
       text: backendMsg.content,
       time: new Date(backendMsg.sendAt).toLocaleTimeString([], {
@@ -75,6 +79,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
       delivered: isSent,
       edited: false,
       deleted: false,
+      readBy: backendMsg.readBy.map(user => user._id),
     };
   };
 
@@ -96,8 +101,22 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         if (selectedUser.chatId) {
           setChatId(selectedUser.chatId);
           const backendMessages = await getMessagesByChat(selectedUser.chatId);
-          setMessages(backendMessages.map(mapToFrontendMessage));
+          const mappedMessages = backendMessages.map(mapToFrontendMessage);
+          setMessages(mappedMessages);
           setUnreadCount(calculateUnreadCount(backendMessages));
+          
+          // Mark messages as read when opening the chat
+          const unreadMessages = backendMessages.filter(
+            msg => !msg.readBy.some(u => u._id === currentUser._id)
+          );
+          
+          for (const msg of unreadMessages) {
+            try {
+              await markMessageAsRead(msg._id, currentUser._id);
+            } catch (err) {
+              console.error('Failed to mark message as read:', err);
+            }
+          }
         } else {
           setMessages([]);
           setChatId(null);
@@ -118,12 +137,13 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
     };
 
     fetchMessages();
-  }, [selectedUser]);
+  }, [selectedUser, currentUser._id]);
 
   // 🔹 Polling for refresh
   useEffect(() => {
     if (!chatId) return;
-    const intervalId = setInterval(async () => {
+    
+    const refreshMessages = async () => {
       try {
         const backendMessages = await getMessagesByChat(chatId);
         setMessages(backendMessages.map(mapToFrontendMessage));
@@ -131,9 +151,12 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
       } catch (err) {
         console.error('Failed to refresh messages:', err);
       }
-    }, 10 * 1000);
+    };
+    
+    refreshMessages();
+    const intervalId = setInterval(refreshMessages, 10 * 1000);
     return () => clearInterval(intervalId);
-  }, [chatId]);
+  }, [chatId, currentUser._id]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -159,13 +182,16 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
 
       if (!chatId) {
         setChatId(backendMsg.chat._id);
-        onChatCreated?.(selectedUser.id, backendMsg.chat._id);
+        if (onChatCreated) {
+          onChatCreated(selectedUser.id, backendMsg.chat._id);
+        }
       }
 
       setMessages((prev) => [
         ...prev,
         {
           id: prev.length + 1,
+          _id: backendMsg._id,
           type: 'sent',
           text: backendMsg.content,
           time: new Date(backendMsg.sendAt).toLocaleTimeString([], {
@@ -173,6 +199,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
             minute: '2-digit',
           }),
           delivered: true,
+          readBy: [currentUser._id],
         },
       ]);
     } catch (err) {
@@ -180,7 +207,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
       console.error(err);
     }
   };
-
 
   const handleMarkAsRead = async () => {
     if (!chatId) return;
@@ -193,6 +219,12 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         await markMessageAsRead(msg._id, currentUser._id);
       }
       setUnreadCount(0);
+      
+      // Update local messages state to reflect read status
+      setMessages(prev => prev.map(msg => ({
+        ...msg,
+        readBy: msg.readBy ? [...msg.readBy, currentUser._id] : [currentUser._id]
+      })));
     } catch (err) {
       console.error('Failed to mark as read:', err);
     }
@@ -372,6 +404,8 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
               senderAvatar={message.type === 'received' ? getSenderAvatar(message.sender) : undefined}
               edited={message.edited}
               deleted={message.deleted}
+              readBy={message.readBy}
+              currentUserId={currentUser._id}
               onEdit={(newText) => handleEditMessage(message.id, newText)}
               onDelete={(deleteFor) => handleDeleteMessage(message.id, deleteFor)}
             />

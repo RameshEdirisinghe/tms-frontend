@@ -101,15 +101,14 @@ export const sendMessage = async (
   let chatId = dto.chat;
 
   try {
-    // 🔹 If chat already exists → just send
     if (chatId) {
       const response = await api.post('/messages', dto);
       return response.data;
     }
 
-    // 🔹 No chatId → create chat first
     let newChat;
     if (options.isGroup && options.teamId) {
+      console.log('Creating new team chat for teamId:', options);
       newChat = await createTeamChat(options.teamId);
     } else if (!options.isGroup && options.targetUserId) {
       newChat = await createAdminChat(dto.sender, options.targetUserId);
@@ -117,7 +116,6 @@ export const sendMessage = async (
       throw new Error('Missing teamId or targetUserId for new chat.');
     }
 
-    // 🔹 Now send message with new chat id
     const updatedDto = { ...dto, chat: newChat._id };
     const response = await api.post('/messages', updatedDto);
     return response.data;

@@ -8,13 +8,14 @@ interface MessageItemProps {
   delivered?: boolean;
   sender?: string;
   senderAvatar?: string;
-  showAvatar?: boolean; // New prop to control avatar visibility
+  showAvatar?: boolean;
   edited?: boolean;
   deleted?: boolean;
   onEdit?: (newText: string) => void;
   onDelete?: (deleteFor: 'self' | 'everyone') => void;
-  readTime?: string;
-  deliveredTime?: string;
+  readBy?: string[];
+  currentUserId?: string;
+  teamMembers?: { id: string; name: string; avatar?: string }[];
 }
 
 const MessageItem: React.FC<MessageItemProps> = ({
@@ -24,12 +25,14 @@ const MessageItem: React.FC<MessageItemProps> = ({
   delivered,
   sender,
   senderAvatar,
-  showAvatar = false, // Default to false
+  showAvatar = false,
   edited,
   deleted,
   onEdit,
   onDelete,
-  readTime,
+  readBy = [],
+  currentUserId,
+  teamMembers = [],
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(text);
@@ -64,12 +67,24 @@ const MessageItem: React.FC<MessageItemProps> = ({
     setShowInfo(false);
   };
 
-  const teamMembers = [
-    { name: 'Sarah Johnson', readTime: '1:45pm' },
-    { name: 'Lisa Davis', readTime: '1:45pm' },
-    { name: 'Robert Taylor', readTime: '1:45pm' },
-    { name: 'James Brown', readTime: '1:45pm' },
-  ];
+  // Check if message is read by the current user
+  const isReadByCurrentUser = currentUserId ? readBy.includes(currentUserId) : false;
+  
+  // Get read status information
+  const getReadStatusInfo = () => {
+    if (!readBy || readBy.length === 0) {
+      return { isRead: false, readCount: 0, readMembers: [] };
+    }
+    
+    const readMembers = teamMembers.filter(member => readBy.includes(member.id));
+    return {
+      isRead: true,
+      readCount: readBy.length,
+      readMembers
+    };
+  };
+
+  const readStatus = getReadStatusInfo();
 
   return (
     <div className={`flex ${type === 'sent' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
@@ -143,8 +158,8 @@ const MessageItem: React.FC<MessageItemProps> = ({
                 {time} {edited && !deleted && <span>(Edited)</span>}
               </p>
               {type === 'sent' && delivered && !deleted && (
-                readTime ? (
-                  <CheckCheck className='w-4 h-4 text-[var(--color-gray1)]' />
+                readStatus.isRead ? (
+                  <CheckCheck className='w-4 h-4 text-[var(--color-primary)]' />
                 ) : (
                   <Check className='w-4 h-4 text-[var(--color-gray1)]' />
                 )
@@ -174,14 +189,25 @@ const MessageItem: React.FC<MessageItemProps> = ({
             <div
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
-              className='absolute right-0 top-0 mt-8 bg-[var(--color-background3)] rounded-[8px] shadow-lg border border-[var(--color-stroke)] z-10'
+              className='absolute right-0 top-0 mt-8 bg-[var(--color-background3)] rounded-[8px] shadow-lg border border-[var(--color-stroke)] z-10 min-w-[200px]'
             >
               <div className='px-4 py-2 text-[var(--color-white)] text-[12px]'>
-                {teamMembers.map((member) => (
-                  <p key={member.name} className='flex items-center gap-1'>
-                    {member.name} Read: {readTime || member.readTime} <CheckCheck className='w-4 h-4' />
-                  </p>
-                ))}
+                <div className='font-semibold mb-2'>
+                  {readStatus.isRead 
+                    ? `Read by ${readStatus.readCount} ${readStatus.readCount === 1 ? 'person' : 'people'}`
+                    : 'Not read yet'
+                  }
+                </div>
+                {readStatus.isRead && (
+                  <div className='space-y-1'>
+                    {readStatus.readMembers.map((member) => (
+                      <div key={member.id} className='flex items-center gap-2'>
+                        <CheckCheck className='w-3 h-3 text-[var(--color-primary)] flex-shrink-0' />
+                        <span className='truncate'>{member.name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

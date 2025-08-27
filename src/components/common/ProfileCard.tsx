@@ -92,7 +92,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
     };
 
     return (
-        <div className="w-[360px] h-[420px] rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
+        <div className="w-full h-auto rounded-2xl bg-primary p-6 flex flex-col gap-4 overflow-hidden">
             <div className="flex items-start gap-4">
                 <UserAvatar />
                 <div className="flex flex-col justify-start gap-1">
@@ -134,25 +134,19 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
             </div>
 
             {user.teamId && (
-                <div className="w-full bg-primaryShade rounded-[16px] flex flex-col gap-1 pb-6">
-                    <p className="w-full text-start text-[16px] font-normal text-white select-none p-4 border-b-1 border-primary">
+                <div className="w-full bg-primaryShade rounded-[16px] flex flex-col gap-1">
+                    <p className="w-full text-start text-[16px] font-normal text-white select-none p-4">
                         Current Project
+                        {loadingProject ? (
+                            <p className="px-0 py-2 text-white">Loading project...</p>
+                        ) : currentProject ? (
+                                <p className="px-0 py-2 text-[16px] font-semibold text-white select-none">
+                                    {currentProject.title}
+                                </p>
+                        ) : (
+                            <p className="px-0 py-2 text-white select-none">No project assigned yet.</p>
+                        )}
                     </p>
-                    {loadingProject ? (
-                        <p className="px-4 py-2 text-white">Loading project...</p>
-                    ) : currentProject ? (
-                        <>
-                            <p className="px-4 py-2 text-[16px] font-semibold text-white select-none">
-                                {currentProject.title}
-                            </p>
-                            <p className="px-4 py-0 text-[16px] font-normal text-gray1 select-none">
-                                {currentProject.description ||
-                                    "A short project description will appear here."}
-                            </p>
-                        </>
-                    ) : (
-                        <p className="px-4 py-2 text-white select-none">No project assigned yet.</p>
-                    )}
                 </div>
             )}
 
