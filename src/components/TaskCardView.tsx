@@ -1,6 +1,7 @@
 import React from "react";
 import {Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, AvatarGroup, Avatar, Tooltip} from "@heroui/react";
 import {Pencil, Trash, MoreVertical} from "lucide-react";
+import { deleteKanbanItem } from "../services/kanbanService";
 
 interface User {
     id: number;
@@ -40,16 +41,58 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({task, setIsEditing, setTaskD
             avatar: "https://i.pravatar.cc/150?u=unknown",
         };
 
-    const handleDeleteTask = () => {
-        if (!confirm("Are you sure you want to delete this task?")) return;
-        setTaskData((prev) => {
-            const newState = {...prev};
-            for (const col in newState) {
-                newState[col] = newState[col].filter((t) => t.id !== task.id);
-            }
-            return newState;
-        });
-    };
+    // const handleDeleteTask = () => {
+    //     if (!confirm("Are you sure you want to delete this task?")) return;
+    //     setTaskData((prev) => {
+    //         const newState = {...prev};
+    //         for (const col in newState) {
+    //             newState[col] = newState[col].filter((t) => t.id !== task.id);
+    //         }
+    //         return newState;
+    //     });
+    // };
+
+    // ===========================================================================
+    // const handleDeleteTask = async () => {
+    //     if (!confirm("Are you sure you want to delete this task?")) return;
+    //     try {
+    //         const user = await getCurrentUser();
+    //         const userId = user._id;
+    //         const isAuthorized = task.users.some(u => u.id === userId) || 
+    //                         task.assignedBy === userId || 
+    //                         task.supervisorId === userId;
+
+    //         if (!isAuthorized) {
+    //             alert("Only assigned users, assigner, or supervisor can delete this task.");
+    //             return;
+    //         }
+
+    //         await deleteKanbanItem(task.id);
+    //         setTaskData((prev) => ({
+    //             ...prev,
+    //             [task.status]: prev[task.status].filter((t) => t.id !== task.id),
+    //         }));
+    //         setIsEditing(false);
+    //     } catch (error) {
+    //         console.error("Error deleting task:", error);
+    //         alert("Failed to delete task. Please try again.");
+    //     }
+    // };
+    // ===========================================================================
+    const handleDeleteTask = async () => {
+    if (!confirm("Are you sure you want to delete this task?")) return;
+    try {
+        await deleteKanbanItem(task.id);
+        setTaskData((prev) => ({
+            ...prev,
+            [task.status]: prev[task.status].filter((t) => t.id !== task.id),
+        }));
+        setIsEditing(false);
+    } catch (error) {
+        console.error("Error deleting task:", error);
+        alert("Failed to delete task. Please try again.");
+    }
+};
 
     return (
         <>
@@ -85,20 +128,21 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({task, setIsEditing, setTaskD
                     <AvatarGroup max={10} className="overflow-visible px-2">
                         {task.users.map((user) => {
                             const userDetails = getUserDetails(user.id);
+                            // console.log("User Details:", userDetails.id.fullName);
                             return (
 
-                                <Tooltip key={userDetails.id}
+                                <Tooltip key={userDetails.id.id}
                                          classNames={{
                                              content: "bg-background2 text-white px-3 rounded-md text-xs",
                                          }}
                                          color={"default"}
-                                         content={userDetails.fullName|| "Unknown"}
+                                         content={userDetails.id.fullName || "Unknown"}
                                          placement="bottom"
                                 >
                                     <Avatar
                                         size="sm"
-                                        src={userDetails.avatar || undefined}
-                                        name={userDetails.fullName || "Unknown"}
+                                        src={userDetails.id.profilePic || undefined}
+                                        name={userDetails.id.fullName || "Unknown"}
                                         className="
                                       cursor-pointer
                                       transition-transform duration-300
