@@ -114,17 +114,15 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
   };
 
   const handleEditTask = () => {
-    if(!isAssignByMe){
-        alert("You dont have permision for edit this")
-        return;
+    const isAssignByMe = checkAssignedBy(task.id);
+    setIsAssignByMe(isAssignByMe);
+    
+    if (!isAssignByMe) {
+      alert("You dont have permision for edit this");
+      return;
     }
     setIsEditing(true);
-  }
-
-  useEffect(() => {
-    const isAssignByMe = checkAssignedBy();
-    setIsAssignByMe(isAssignByMe);
-  },[])
+  };
 
   return (
     <>
