@@ -13,6 +13,7 @@ interface Team {
     supervisorId: string;
     members: string[];
 }
+
 export interface ProfileCardUser {
     _id: string;
     userId: string;
@@ -28,6 +29,7 @@ export interface ProfileCardUser {
     contactNumber: string;
     userRole: string;
 }
+
 interface ChatBoxUser {
     _id: string;
     userId: string;
@@ -80,6 +82,25 @@ const UserLayout = () => {
 
     useEffect(() => {
         fetchUserData();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'F12') e.preventDefault();
+            if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'I') e.preventDefault();
+            if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'J') e.preventDefault();
+            if (e.ctrlKey && e.key.toUpperCase() === 'U') e.preventDefault();
+        };
+
+        const handleContextMenu = (e: MouseEvent) => {
+            e.preventDefault();
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('contextmenu', handleContextMenu);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('contextmenu', handleContextMenu);
+        };
     }, []);
 
     const handleImageSave = async () => {
@@ -128,7 +149,6 @@ const UserLayout = () => {
 export default UserLayout;
 
 
-
 // import { useState, useEffect } from 'react';
 // import { Outlet } from 'react-router-dom';
 // import UserNavigation from '../components/common/UserNavigation';
@@ -136,7 +156,7 @@ export default UserLayout;
 // import ChatBox from '../components/common/ChatBox';
 // import { getCurrentUser } from '../services/userService';
 // import ImageUploadModal from "../components/ImageUploadModal.tsx";
-// import { Spinner } from "@heroui/react"; // Import Spinner
+// import { Spinner } from "@heroui/react";
 //
 // interface Team {
 //     _id: string;
@@ -144,7 +164,6 @@ export default UserLayout;
 //     supervisorId: string;
 //     members: string[];
 // }
-//
 // export interface ProfileCardUser {
 //     _id: string;
 //     userId: string;
@@ -160,7 +179,6 @@ export default UserLayout;
 //     contactNumber: string;
 //     userRole: string;
 // }
-//
 // interface ChatBoxUser {
 //     _id: string;
 //     userId: string;
@@ -213,25 +231,6 @@ export default UserLayout;
 //
 //     useEffect(() => {
 //         fetchUserData();
-//
-//         const handleKeyDown = (e: KeyboardEvent) => {
-//             if (e.key === 'F12') e.preventDefault();
-//             if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'I') e.preventDefault();
-//             if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'J') e.preventDefault();
-//             if (e.ctrlKey && e.key.toUpperCase() === 'U') e.preventDefault();
-//         };
-//
-//         const handleContextMenu = (e: MouseEvent) => {
-//             e.preventDefault();
-//         };
-//
-//         document.addEventListener('keydown', handleKeyDown);
-//         document.addEventListener('contextmenu', handleContextMenu);
-//
-//         return () => {
-//             document.removeEventListener('keydown', handleKeyDown);
-//             document.removeEventListener('contextmenu', handleContextMenu);
-//         };
 //     }, []);
 //
 //     const handleImageSave = async () => {
@@ -278,3 +277,4 @@ export default UserLayout;
 // };
 //
 // export default UserLayout;
+//

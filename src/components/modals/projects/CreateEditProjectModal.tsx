@@ -30,7 +30,6 @@ const projectSchema = Yup.object().shape({
   description: Yup.string().optional(),
   teams: Yup.array().of(Yup.string()).required("Teams are required"),
 })
-
 interface Props {
   isOpen: boolean
   onOpenChange: (isOpen: boolean) => void

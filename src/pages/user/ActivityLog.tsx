@@ -35,9 +35,6 @@ const ActivityLog = () => {
                 getPlatformScoresByUser(userId)
             ]);
 
-            console.log("Logs from API:", logs);
-            console.log("Scores from API:", scores);
-
             const combinedMap: { [date: string]: any } = {};
 
             (scores || []).forEach((score: any) => {
@@ -79,8 +76,6 @@ const ActivityLog = () => {
                 .filter(item => !isWeekend(item.date))
                 .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-            console.log("Combined Logs + Scores (Weekdays only):", combinedArray);
-
             setCombinedLogs(combinedArray);
         } catch (err) {
             console.error("Error fetching logs or scores:", err);
@@ -101,24 +96,22 @@ const ActivityLog = () => {
                 log => new Date(log.date).toDateString() === todayStr
             );
 
-            const start = new Date(); start.setHours(16, 40, 0, 0);
-            const end = new Date(); end.setHours(17, 10, 0, 0);
+            const start = new Date();
+            start.setHours(16, 40, 0, 0);
+            const end = new Date();
+            end.setHours(17, 10, 0, 0);
             const withinTimeWindow = now >= start && now <= end;
 
             if (todayLog && todayLog.completionPercentage === 0 && now < new Date(todayStr + 'T17:15:00')) {
                 setCanAddLog(false);
                 setAltMessage("Performance score is calculating...");
-            }
-
-            else if (todayLog) {
+            } else if (todayLog) {
                 setCanAddLog(false);
                 setAltMessage("You can add one log per day.");
-            }
-            else if (!withinTimeWindow) {
+            } else if (!withinTimeWindow) {
                 setCanAddLog(false);
                 setAltMessage("You can log between 4:40 and 5:10 PM.");
-            }
-            else {
+            } else {
                 setCanAddLog(true);
                 setAltMessage(null);
             }
