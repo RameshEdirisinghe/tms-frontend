@@ -113,15 +113,20 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
     }
   };
 
-  const handleEditTask = () => {
-    const isAssignByMe = checkAssignedBy(task.id);
-    setIsAssignByMe(isAssignByMe);
-    
-    if (!isAssignByMe) {
-      alert("You dont have permision for edit this");
-      return;
+  const handleEditTask = async () => {
+    try {
+      const isAssignByMe = await checkAssignedBy(task.id);
+      setIsAssignByMe(isAssignByMe);
+
+      if (!isAssignByMe) {
+        alert("You dont have permision for edit this");
+        return;
+      }
+      setIsEditing(true);
+    } catch (error) {
+      console.error("Error checking permission:", error);
+      alert("Failed to check permissions. Try again later.");
     }
-    setIsEditing(true);
   };
 
   return (
