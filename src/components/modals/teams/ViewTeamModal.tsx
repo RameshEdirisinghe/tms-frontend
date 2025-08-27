@@ -8,7 +8,6 @@ import {
 } from "@heroui/react"
 
 const ViewTeamModal = ({ isOpen, onOpenChange, selectedItem, module }) => {
-    console.log(selectedItem)
     return (
         <>
         <Modal isOpen={isOpen} onOpenChange={onOpenChange} className="rounded-[16px] bg-background3" size="2xl">

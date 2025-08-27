@@ -39,7 +39,6 @@ export const updateTeamName = async ( id: string, name: TeamName ): Promise<Team
 };
 
 export const deleteTeam = async (id: string): Promise<Team> => {
-    console.log(id)
     const response = await api.delete(`/teams/${id}`);
     return response.data;
 };
