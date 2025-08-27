@@ -86,7 +86,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
   const calculateUnreadCount = (msgs: BackendMessage[]): number =>
     msgs.filter((msg) => !msg.readBy.some((u) => u._id === currentUser._id)).length;
 
-  // 🔹 Fetch messages when user changes
   useEffect(() => {
     if (!selectedUser) {
       setMessages([]);
@@ -126,9 +125,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         if (axios.isAxiosError(err) && err.response?.status === 404) {
           setMessages([]);
           setUnreadCount(0);
-          setError('No messages yet.');
         } else {
-          setError('Failed to load messages.');
           console.error(err);
         }
       } finally {
@@ -203,7 +200,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         },
       ]);
     } catch (err) {
-      setError('Failed to send message.');
+
       console.error(err);
     }
   };
