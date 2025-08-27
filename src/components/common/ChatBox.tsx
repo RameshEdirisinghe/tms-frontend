@@ -405,7 +405,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
   }, [messages, switchingChat]);
 
   return (
-    <div className="w-full max-w-md h-[500px] bg-background2 rounded-[16px] border border-stroke flex flex-col overflow-hidden">
+    <div className="w-full max-w-md grow bg-background2 rounded-[16px] border border-stroke flex flex-col overflow-hidden">
       <div className="px-3 pt-3 flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <h1 className="text-white text-xl font-semibold">

@@ -18,7 +18,7 @@ const UserNavigation = () => {
         <div className='w-full h-[60px] flex justify-start items-center gap-4'>
             <div className='w-auto h-[60px] bg-background2 rounded-[16px] border-1 border-stroke flex items-center justify-center flex-row gap-2 py-3 px-4 select-none'>
                 <img src={iconConfig.logo} alt="logo" className='w-[30px] h-[30px]' />
-                <h1 className='text-white text-[16px] font-semibold'>
+                <h1 className='text-white text-[16px] font-semibold 2xl:block hidden'>
                     {appConfig.appName}
                 </h1>
             </div>

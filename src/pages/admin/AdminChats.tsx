@@ -62,7 +62,6 @@ const AdminChats: React.FC = () => {
 
     const fetchCurrentUserAndChats = async () => {
       if (!currentUserId) {
-        setError('User not authenticated. Please log in.');
         setLoading(false);
         return;
       }

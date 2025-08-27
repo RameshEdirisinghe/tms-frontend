@@ -125,9 +125,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
         if (axios.isAxiosError(err) && err.response?.status === 404) {
           setMessages([]);
           setUnreadCount(0);
-
         } else {
-
           console.error(err);
         }
       } finally {
