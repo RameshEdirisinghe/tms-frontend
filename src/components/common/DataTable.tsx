@@ -254,6 +254,16 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
             ))}
           </div>
         )
+      case "teams":
+        return (
+          <div className="flex flex-col gap-1">
+            {cellValue?.map((team, idx) => (
+              <p key={team._id || idx} className="text-sm text-gray-300">
+                {team.name}
+              </p>
+            ))}
+          </div>
+        )
       case "status":
         return (
           <Chip className="capitalize" color={statusColorMap[data.status]} size="sm" variant="flat">
@@ -558,6 +568,7 @@ const DataTable = ({ tableData, tableFor, data, callBack }) => {
               selectedItem={selectedItem}
               module={tableFor}
               type={modalType}
+              callBack={callBack}
             />
             <ViewProjectModal 
               isOpen={isViewModalOpen}
