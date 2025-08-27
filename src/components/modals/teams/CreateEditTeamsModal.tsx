@@ -24,9 +24,23 @@ const teamSchema = Yup.object().shape({
   name: Yup.string().required("Team name is required"),
   supervisorId: Yup.string().required("Supervisor is required"),
   members: Yup.array().of(Yup.string()).required("Members are required"),
-});
+})
 
-const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module, callBack }) => {
+interface Props {
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+  selectedItem?: any
+  type: "create" | "edit"
+  callBack: () => void
+}
+
+const CreateEditTeamModal: React.FC<Props> = ({ 
+  isOpen, 
+  onOpenChange, 
+  selectedItem, 
+  type, 
+  callBack 
+}) => {
   const [loading, setIsLoading] = useState(false);
   const [users, setUsers] = useState([]);
 
@@ -62,7 +76,7 @@ const CreateEditTeamModal = ({ isOpen, onOpenChange, selectedItem, type, module,
       : [],
   }
 
-  const handleCreateTeam = async (values, { setSubmitting, resetForm }) => {
+  const handleCreateTeam = async (values: any, { setSubmitting, resetForm }) => {
     setIsLoading(true);
     try {
       const submittedData = {

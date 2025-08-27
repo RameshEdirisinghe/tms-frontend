@@ -206,7 +206,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
     if (!adminChatId && !teamChatId) return;
 
     const refreshMessages = async () => {
-      // Track if current chat is at bottom for scrolling
+      // Track scroll position to maintain or scroll to bottom
       const scrollPosition = scrollRef.current?.scrollTop || 0;
       const isScrolledToBottom =
         scrollRef.current &&
@@ -253,7 +253,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       }
 
       // Restore scroll position or scroll to bottom
-      if (scrollRef.current && currentChatId && selectedOption === (teamChatId ? 'Team' : 'Admin')) {
+      if (scrollRef.current && currentChatId) {
         if (isScrolledToBottom) {
           scrollRef.current.scrollTo({
             top: scrollRef.current.scrollHeight,
@@ -265,10 +265,12 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       }
     };
 
+    // Initial fetch
     refreshMessages();
+    // Poll every 10 seconds
     const intervalId = setInterval(refreshMessages, 10 * 1000);
     return () => clearInterval(intervalId);
-  }, [currentUser._id, selectedOption, adminChatId, teamChatId]);
+  }, [currentUser._id, adminChatId, teamChatId]);
 
   useEffect(() => {
     if (!currentChatId || switchingChat) return;
@@ -298,7 +300,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
             setAdminUnreadCount(calculateUnreadCount(updatedMessages, currentUser._id));
           }
         } catch (err) {
-          console.error('Failed to mark last unread message as read:', err);
+          console.error('Failed to mark message as read:', err);
           setError('Failed to mark message as read. Please try again.');
           setTimeout(() => setError(null), 3000);
         }
@@ -324,23 +326,23 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         return;
       }
 
-      if(!teamId){
+      if (selectedOption === 'Team' && !teamId) {
         setError('No team available to send message');
         setTimeout(() => setError(null), 3000);
         return;
       }
-      
+
       const dto = {
         sender: currentUser._id,
         content: input,
         chat: chatId,
       };
-      const newBackendMsg = await sendMessage(dto, teamId);
+      const newBackendMsg = await sendMessage(dto, isTeamId);
 
       const newMsg: Message = {
         id: messages.length + 1,
         _id: newBackendMsg._id,
-        text: input,
+        text: newBackendMsg.content,
         sender: 'user',
         senderInfo: {
           _id: currentUser._id,
@@ -350,7 +352,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(newBackendMsg.sendAt),
         time: formatTime(newBackendMsg.sendAt),
-        readBy: [currentUser._id],
+        readBy: newBackendMsg.readBy ? newBackendMsg.readBy.map((user: any) => user._id) : [currentUser._id],
       };
       setMessages((prev) => [...prev, newMsg]);
 
