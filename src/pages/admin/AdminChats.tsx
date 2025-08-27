@@ -129,7 +129,6 @@ const AdminChats: React.FC = () => {
         // Map to frontend User interface
         const mappedUsers: User[] = [];
         let idCounter = 1;
-        console.log('Admin Chats:', adminChats);
         // Map admin chats (one-on-one)
         adminChats.forEach((item) => {
           const user = item.user;

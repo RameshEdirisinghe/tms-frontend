@@ -35,7 +35,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({ onSelectUser, currentUser, us
     Record<number, { text: string; time: string; hasUnread: boolean; unreadCount: number }>
   >({});
   const [search, setSearch] = useState('');
-  console.log(users);
   // Format timestamp to "HH:mm" for today or "MMM d" for other days
   const formatTime = (isoString: string): string => {
     const date = new Date(isoString);

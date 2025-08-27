@@ -92,7 +92,7 @@ const DocumentCard = ({ type, doc, onDownload, onUpload }: DocumentCardProps) =>
                         <Chip
                             color="default"
                             variant="flat"
-                            className={`rounded-[8px] font-semibold ${doc.status === "Active" ? "bg-primary text-white" : "bg-red-900 text-white"}`}
+                            className={`rounded-full font-semibold ${doc.status === "Active" ? "bg-primary text-white" : "bg-red-900 text-white"}`}
                         >
                             {doc.status === "Active" ? "Active" : "Disabled"}
                         </Chip>

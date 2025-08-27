@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { getDocsByReceiver, downloadDoc, type Doc } from "../../services/docsService";
 import DocumentCard from "../../components/DocumentCard";
-import {Spinner} from "@heroui/react";
+import { Spinner } from "@heroui/react";
 
 const Documents = () => {
     const [docs, setDocs] = useState<Doc[]>([]);
@@ -65,8 +65,8 @@ const Documents = () => {
                         />
                     ))
                 ) : (
-                    <div className="w-full h-[200px] flex justify-center items-center">
-                        <p className="text-gray2">No documents found.</p>
+                    <div className="w-full h-40 flex justify-center items-center text-gray2 text-sm border border-dashed border-stroke rounded-xl">
+                        No documents found.
                     </div>
                 )}
             </div>

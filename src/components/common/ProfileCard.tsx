@@ -87,7 +87,6 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onEditImage }) => {
         );
 
     const handlePasswordSave = (existingPassword: string, newPassword: string) => {
-        console.log("Existing:", existingPassword, "New:", newPassword);
         alert("Password changed successfully!");
         setIsChangePasswordOpen(false);
     };
