@@ -162,9 +162,9 @@ const Column: React.FC<ColumnProps> = ({
           />
 
           {/* Buttons */}
-          <div className="flex gap-2 mt-1">
+          <div className="w-full flex flex-row justify-between gap-2">
             <Button
-              className="flex-1"
+              className="bg-primary text-white"
               disabled={!form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end}
               onClick={handleAddTask}
             >
@@ -172,7 +172,7 @@ const Column: React.FC<ColumnProps> = ({
             </Button>
             <Button
               variant="flat"
-              className="flex-1"
+              className="bg-background3 text-white grow"
               onClick={() => setIsFormVisible(false)}
             >
               Cancel
