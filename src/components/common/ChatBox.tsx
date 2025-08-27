@@ -342,7 +342,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       const newMsg: Message = {
         id: messages.length + 1,
         _id: newBackendMsg._id,
-        text: input,
+        text: newBackendMsg.content,
         sender: 'user',
         senderInfo: {
           _id: currentUser._id,
@@ -352,7 +352,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(newBackendMsg.sendAt),
         time: formatTime(newBackendMsg.sendAt),
-        readBy: [currentUser._id],
+        readBy: newBackendMsg.readBy ? newBackendMsg.readBy.map((user: any) => user._id) : [currentUser._id],
       };
       setMessages((prev) => [...prev, newMsg]);
 
