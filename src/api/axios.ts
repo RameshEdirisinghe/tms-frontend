@@ -1,9 +1,13 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
-const api = axios.create({
+const API_URL = import.meta.env.VITE_API_URL
+console.log(API_URL);
 
-    baseURL: 'http://localhost:3000',
+
+const api = axios.create({
+    baseURL: API_URL,
+    // baseURL: 'http://localhost:3000',
     // baseURL: 'https://api.tms.residue.technook.lk',
     withCredentials: true,
     timeout: 10000,
