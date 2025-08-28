@@ -24,7 +24,6 @@
 }
 
 /* Scrollbar styles */
-
 ::-webkit-scrollbar {
     width: 8px;
 }
@@ -66,8 +65,34 @@
   }
 }
 
+@layer utilities {
+  .shadow-xs {
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+}
 
 @keyframes bounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-5px); }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    to right,
+    var(--color-gray3) 0%,
+    var(--color-gray2) 10%,
+    var(--color-background3) 25%,
+    var(--color-gray3) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite linear;
 }
