@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { getMessagesByChat, sendMessage, markMessageAsRead } from '../../services/chatServices';
 import MessageItem from './MessageItem';
 import ChatInput from './ChatInput';
@@ -53,18 +53,19 @@ interface ChatContentProps {
   onChatCreated?: (userId: number | string, chatId: string) => void;
 }
 
-const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, onChatCreated }) => {
+const ChatContent: React.FC<ChatContentProps> = React.memo(({ selectedUser, currentUser, onChatCreated }) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chatId, setChatId] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastMessageIdRef = useRef<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const mapToFrontendMessage = (backendMsg: BackendMessage, index: number): Message => {
+  const mapToFrontendMessage = useCallback((backendMsg: BackendMessage, index: number): Message => {
     const isSent = backendMsg.sender._id === currentUser._id;
     return {
       id: index + 1,
@@ -81,16 +82,17 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
       deleted: false,
       readBy: backendMsg.readBy.map(user => user._id),
     };
-  };
+  }, [currentUser._id]);
 
-  const calculateUnreadCount = (msgs: BackendMessage[]): number =>
-    msgs.filter((msg) => !msg.readBy.some((u) => u._id === currentUser._id)).length;
+  const calculateUnreadCount = useCallback((msgs: BackendMessage[]): number =>
+    msgs.filter((msg) => !msg.readBy.some((u) => u._id === currentUser._id)).length, [currentUser._id]);
 
   useEffect(() => {
     if (!selectedUser) {
       setMessages([]);
       setChatId(null);
       setUnreadCount(0);
+      lastMessageIdRef.current = null;
       return;
     }
 
@@ -103,28 +105,33 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
           const mappedMessages = backendMessages.map(mapToFrontendMessage);
           setMessages(mappedMessages);
           setUnreadCount(calculateUnreadCount(backendMessages));
-          
+          lastMessageIdRef.current = backendMessages[backendMessages.length - 1]?._id || null;
+
           // Mark messages as read when opening the chat
           const unreadMessages = backendMessages.filter(
             msg => !msg.readBy.some(u => u._id === currentUser._id)
           );
-          
-          for (const msg of unreadMessages) {
-            try {
-              await markMessageAsRead(msg._id, currentUser._id);
-            } catch (err) {
-              console.error('Failed to mark message as read:', err);
-            }
-          }
+
+          await Promise.all(
+            unreadMessages.map(async (msg) => {
+              try {
+                await markMessageAsRead(msg._id, currentUser._id);
+              } catch (err) {
+                console.error('Failed to mark message as read:', err);
+              }
+            })
+          );
         } else {
           setMessages([]);
           setChatId(null);
           setUnreadCount(0);
+          lastMessageIdRef.current = null;
         }
       } catch (err) {
         if (axios.isAxiosError(err) && err.response?.status === 404) {
           setMessages([]);
           setUnreadCount(0);
+          lastMessageIdRef.current = null;
         } else {
           console.error(err);
         }
@@ -134,26 +141,29 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
     };
 
     fetchMessages();
-  }, [selectedUser, currentUser._id]);
+  }, [selectedUser, currentUser._id, mapToFrontendMessage, calculateUnreadCount]);
 
-  // 🔹 Polling for refresh
   useEffect(() => {
     if (!chatId) return;
-    
+
     const refreshMessages = async () => {
       try {
         const backendMessages = await getMessagesByChat(chatId);
-        setMessages(backendMessages.map(mapToFrontendMessage));
-        setUnreadCount(calculateUnreadCount(backendMessages));
+        const lastMessageId = backendMessages[backendMessages.length - 1]?._id || null;
+        if (lastMessageId !== lastMessageIdRef.current) {
+          setMessages(backendMessages.map(mapToFrontendMessage));
+          setUnreadCount(calculateUnreadCount(backendMessages));
+          lastMessageIdRef.current = lastMessageId;
+        }
       } catch (err) {
         console.error('Failed to refresh messages:', err);
       }
     };
-    
+
     refreshMessages();
     const intervalId = setInterval(refreshMessages, 10 * 1000);
     return () => clearInterval(intervalId);
-  }, [chatId, currentUser._id]);
+  }, [chatId, currentUser._id, mapToFrontendMessage, calculateUnreadCount]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -161,7 +171,7 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
     }
   }, [messages]);
 
-  const handleSendMessage = async (text: string) => {
+  const handleSendMessage = useCallback(async (text: string) => {
     if (!selectedUser) return;
 
     try {
@@ -199,25 +209,23 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
           readBy: [currentUser._id],
         },
       ]);
+      lastMessageIdRef.current = backendMsg._id;
     } catch (err) {
-
       console.error(err);
     }
-  };
+  }, [selectedUser, currentUser._id, chatId, onChatCreated]);
 
-  const handleMarkAsRead = async () => {
+  const handleMarkAsRead = useCallback(async () => {
     if (!chatId) return;
     try {
       const backendMessages = await getMessagesByChat(chatId);
       const unread = backendMessages.filter(
         (m) => !m.readBy.some((u) => u._id === currentUser._id)
       );
-      for (const msg of unread) {
-        await markMessageAsRead(msg._id, currentUser._id);
-      }
+      await Promise.all(
+        unread.map(async (msg) => await markMessageAsRead(msg._id, currentUser._id))
+      );
       setUnreadCount(0);
-      
-      // Update local messages state to reflect read status
       setMessages(prev => prev.map(msg => ({
         ...msg,
         readBy: msg.readBy ? [...msg.readBy, currentUser._id] : [currentUser._id]
@@ -225,28 +233,27 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
     } catch (err) {
       console.error('Failed to mark as read:', err);
     }
-  };
+  }, [chatId, currentUser._id]);
 
-  // 🔹 Placeholder handlers for dropdown actions
-  const handleArchiveChat = () => {
+  const handleArchiveChat = useCallback(() => {
     setIsDropdownOpen(false);
-  };
+  }, []);
 
-  const handleMuteChat = () => {
+  const handleMuteChat = useCallback(() => {
     setIsDropdownOpen(false);
-  };
+  }, []);
 
-  const handleMarkAllAsUnread = () => {
+  const handleMarkAllAsUnread = useCallback(() => {
     setIsDropdownOpen(false);
-  };
+  }, []);
 
-  const handleEditMessage = (id: number, newText: string) => {
+  const handleEditMessage = useCallback((id: number, newText: string) => {
     setMessages((prev) =>
       prev.map((msg) => (msg.id === id ? { ...msg, text: newText, edited: true } : msg))
     );
-  };
+  }, []);
 
-  const handleDeleteMessage = (id: number, deleteFor: 'me' | 'everyone') => {
+  const handleDeleteMessage = useCallback((id: number, deleteFor: 'self' | 'everyone') => {
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === id
@@ -254,14 +261,14 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
           : msg
       )
     );
-  };
+  }, []);
 
-  const getSenderAvatar = (sender: string | undefined) => {
+  const getSenderAvatar = useCallback((sender: string | undefined) => {
     if (!sender || !selectedUser?.isGroup || !selectedUser.members)
       return selectedUser?.avatar;
     const member = selectedUser.members.find((m) => m.name === sender);
     return member ? member.avatar : 'https://i.pravatar.cc/150?img=0';
-  };
+  }, [selectedUser]);
 
   if (!selectedUser) {
     return (
@@ -291,7 +298,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
 
   return (
     <div className="w-[70%] h-full flex flex-col">
-      {/* Header */}
       <div className="w-full h-[60px] bg-[var(--color-background3)] flex flex-row justify-between items-center px-4 border-b border-[var(--color-stroke)]">
         <div className="flex flex-row items-center gap-3">
           {selectedUser.isGroup ? (
@@ -381,8 +387,6 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
           </div>
         </div>
       </div>
-
-      {/* Messages */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 bg-[var(--color-background2)]">
         {messages.length === 0 && !error ? (
           <div className="flex-1 flex items-center justify-center text-[var(--color-gray2)]">
@@ -403,17 +407,15 @@ const ChatContent: React.FC<ChatContentProps> = ({ selectedUser, currentUser, on
               deleted={message.deleted}
               readBy={message.readBy}
               currentUserId={currentUser._id}
-              onEdit={(newText) => handleEditMessage(message.id, newText)}
-              onDelete={(deleteFor) => handleDeleteMessage(message.id, deleteFor)}
+              onEdit={handleEditMessage}
+              onDelete={handleDeleteMessage}
             />
           ))
         )}
       </div>
-
-      {/* Input */}
       <ChatInput onSendMessage={handleSendMessage} />
     </div>
   );
-};
+});
 
 export default ChatContent;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Info, Check, CheckCheck } from 'lucide-react';
 
 interface MessageItemProps {
@@ -18,7 +18,7 @@ interface MessageItemProps {
   teamMembers?: { id: string; name: string; avatar?: string }[];
 }
 
-const MessageItem: React.FC<MessageItemProps> = ({
+const MessageItem: React.FC<MessageItemProps> = React.memo(({
   type,
   text,
   time,
@@ -39,39 +39,37 @@ const MessageItem: React.FC<MessageItemProps> = ({
   const [showMenu, setShowMenu] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
 
-  const handleEditSubmit = () => {
+  const handleEditSubmit = useCallback(() => {
     if (editText.trim() && onEdit) {
       onEdit(editText);
       setIsEditing(false);
     }
-  };
+  }, [editText, onEdit]);
 
-  const handleDelete = (deleteFor: 'self' | 'everyone') => {
+  const handleDelete = useCallback((deleteFor: 'self' | 'everyone') => {
     if (onDelete) {
       onDelete(deleteFor);
     }
     setShowMenu(false);
-  };
+  }, [onDelete]);
 
-  const toggleMenu = () => {
-    setShowMenu(!showMenu);
+  const toggleMenu = useCallback(() => {
+    setShowMenu(prev => !prev);
     setShowInfo(false);
-  };
+  }, []);
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = useCallback(() => {
     setShowInfo(true);
     setShowMenu(false);
-  };
+  }, []);
 
-  const handleMouseLeave = () => {
+  const handleMouseLeave = useCallback(() => {
     setShowInfo(false);
-  };
+  }, []);
 
-  // Check if message is read by the current user
   const isReadByCurrentUser = currentUserId ? readBy.includes(currentUserId) : false;
-  
-  // Get read status information
-  const getReadStatusInfo = () => {
+
+  const getReadStatusInfo = useCallback(() => {
     if (!readBy || readBy.length === 0) {
       return { isRead: false, readCount: 0, readMembers: [] };
     }
@@ -82,13 +80,12 @@ const MessageItem: React.FC<MessageItemProps> = ({
       readCount: readBy.length,
       readMembers
     };
-  };
+  }, [readBy, teamMembers]);
 
   const readStatus = getReadStatusInfo();
 
   return (
     <div className={`flex ${type === 'sent' ? 'justify-end' : 'justify-start'} items-end gap-2`}>
-      {/* Only show avatar if showAvatar is true (for group chats) */}
       {type === 'received' && !deleted && senderAvatar && showAvatar && (
         <div className='relative'>
           <img
@@ -110,7 +107,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
           </button>
         )}
         <div className={`max-w-[100%] ${type === 'sent' ? 'bg-[var(--color-primary)] text-[var(--color-white)] rounded-tr-[4px]' : 'bg-[var(--color-background3)] text-[var(--color-gray1)] rounded-tl-[4px]'} rounded-[12px] p-3 relative`}>
-          {/* Show sender name only in group chats */}
           {type === 'received' && sender && !deleted && showAvatar && (
             <p className='text-[var(--color-primary)] text-[12px] font-medium mb-1'>{sender}</p>
           )}
@@ -215,6 +211,6 @@ const MessageItem: React.FC<MessageItemProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default MessageItem;

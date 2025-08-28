@@ -157,7 +157,7 @@ export default UserLayout;
 // import { getCurrentUser } from '../services/userService';
 // import ImageUploadModal from "../components/ImageUploadModal.tsx";
 // import { Spinner } from "@heroui/react";
-//
+
 // interface Team {
 //     _id: string;
 //     name: string;
@@ -185,14 +185,14 @@ export default UserLayout;
 //     email: string;
 //     fullName: string;
 // }
-//
+
 // const UserLayout = () => {
 //     const [profileUser, setProfileUser] = useState<ProfileCardUser | null>(null);
 //     const [chatUser, setChatUser] = useState<ChatBoxUser | null>(null);
 //     const [loading, setLoading] = useState(true);
 //     const [error, setError] = useState<string | null>(null);
 //     const [showImageModal, setShowImageModal] = useState(false);
-//
+
 //     const fetchUserData = async () => {
 //         setLoading(true);
 //         try {
@@ -228,30 +228,30 @@ export default UserLayout;
 //             setLoading(false);
 //         }
 //     };
-//
+
 //     useEffect(() => {
 //         fetchUserData();
 //     }, []);
-//
+
 //     const handleImageSave = async () => {
 //         setShowImageModal(false);
 //         await fetchUserData();
 //     };
-//
+
 //     if (loading)
 //         return (
 //             <div className="w-full h-screen flex justify-center items-center">
 //                 <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
 //             </div>
 //         );
-//
+
 //     if (error || !profileUser || !chatUser)
 //         return (
 //             <div className="w-full h-screen flex justify-center items-center text-red-500">
 //                 {error || 'User not found.'}
 //             </div>
 //         );
-//
+
 //     return (
 //         <>
 //             <ImageUploadModal
@@ -275,6 +275,5 @@ export default UserLayout;
 //         </>
 //     );
 // };
-//
+
 // export default UserLayout;
-//

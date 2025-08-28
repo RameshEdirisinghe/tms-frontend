@@ -168,7 +168,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         }
 
         if (!teamId) {
-          setNoTeamMessage('You are not in any team');
+          setNoTeamMessage('You are not assigned to any team yet');
           setTeamMessages([]);
           setTeamUnreadCount(0);
           setTeamChatId(null);
@@ -311,29 +311,34 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
 
     try {
       let chatId = currentChatId;
-      let isTeamId = false;
-      if (selectedOption === 'Team' && !chatId && teamId) {
-        chatId = teamId; // Use teamId for new team chat
-        isTeamId = true;
-      }
-      if (!chatId) {
-        setError('No chat available to send message');
-        setTimeout(() => setError(null), 3000);
-        return;
-      }
+      let options: { isGroup?: boolean; teamId?: string; targetUserId?: string } = {};
 
-      if (selectedOption === 'Team' && !teamId) {
-        setError('No team available to send message');
-        setTimeout(() => setError(null), 3000);
-        return;
+      if (selectedOption === 'Team') {
+        if (!teamId) {
+          setError('No team available to send message');
+          setTimeout(() => setError(null), 3000);
+          return;
+        }
+
+        if (!chatId) {
+          // First message in team chat
+          options = { isGroup: true, teamId };
+        }
+      } else {
+        if (!chatId) {
+          // First message in admin chat (in case admin chat doesn’t exist yet)
+          options = { isGroup: false, targetUserId: 'ADMIN_USER_ID' }; 
+          // ^ you might want to pass your actual admin userId here
+        }
       }
 
       const dto = {
         sender: currentUser._id,
         content: input,
-        chat: chatId,
+        chat: chatId ?? undefined,
       };
-      const newBackendMsg = await sendMessage(dto, isTeamId);
+
+      const newBackendMsg = await sendMessage(dto, options);
 
       const newMsg: Message = {
         id: messages.length + 1,
@@ -348,8 +353,11 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(newBackendMsg.sendAt),
         time: formatTime(newBackendMsg.sendAt),
-        readBy: newBackendMsg.readBy ? newBackendMsg.readBy.map((user: any) => user._id) : [currentUser._id],
+        readBy: newBackendMsg.readBy
+          ? newBackendMsg.readBy.map((user: any) => user._id)
+          : [currentUser._id],
       };
+
       setMessages((prev) => [...prev, newMsg]);
 
       if (selectedOption === 'Team' && !teamChatId) {
@@ -378,6 +386,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       setTimeout(() => setError(null), 3000);
     }
   };
+
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>, text: string) => {
     setTooltip({
@@ -565,7 +574,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
               }
             }}
             rows={1}
-            disabled={selectedOption === 'Team' && noMessagesText === 'You are not in any team'}
+            disabled={selectedOption === 'Team' && noMessagesText === 'You are not assigned to any team yet'}
           />
           <button
             onClick={handleSend}
