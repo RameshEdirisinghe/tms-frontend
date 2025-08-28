@@ -6,6 +6,7 @@ import { parseDate, CalendarDate } from "@internationalized/date";
 import { getKanbanItemsByTeam, addKanbanItem, changeStatus } from "../services/kanbanService";
 import { getCurrentUser } from "../services/userService";
 import io from "socket.io-client";
+import PermissionDeniedModal from "./modals/PermissionDeniedModal";
 
 // -------------------- Interfaces --------------------
 export interface User {
@@ -90,6 +91,9 @@ const KanbanBoard: React.FC = () => {
     users: [],
     dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
   });
+  const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const modalText = "Only assigned user, assigner or supervisor can update status"
+  
 
   // -------------------- Fetch Tasks and Members --------------------
   const API_URL = import.meta.env.VITE_API_URL
@@ -287,7 +291,7 @@ const KanbanBoard: React.FC = () => {
       });
     } catch (error) {
       console.error("Failed to update task status:", error);
-      alert("Only assigned user, assigner or supervisor can update status");
+      setShowPermissionModal(true);
     }
   };
 
@@ -327,7 +331,11 @@ const KanbanBoard: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <PermissionDeniedModal isOpen={showPermissionModal} onClose={() => setShowPermissionModal(false)} text={modalText}/>
     </DndProvider>
+
+    
   );
 };
 

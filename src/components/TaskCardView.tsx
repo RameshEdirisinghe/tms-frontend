@@ -54,6 +54,8 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
   const [isAssignByMe, setIsAssignByMe] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const modalText =
+    "You don't have permission to edit or delete this task. Please contact your supervisor, Your Assigner or project admin";
 
   const getUserDetails = (userId: number): User =>
     members.find((member) => member.id === userId) || {
@@ -104,6 +106,14 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
   // ===========================================================================
   const handleDeleteTask = async () => {
     try {
+      const isAssignByMe = await checkAssignedBy(task.id);
+      setIsAssignByMe(isAssignByMe);
+
+      if (!isAssignByMe) {
+        setShowPermissionModal(true);
+        return;
+      }
+
       await deleteKanbanItem(task.id);
       setTaskData((prev) => ({
         ...prev,
@@ -222,12 +232,20 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
         )}
       </div>
 
-      <PermissionDeniedModal isOpen={showPermissionModal} onClose={() => setShowPermissionModal(false)} />
-      <DeleteConfirmationModal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} onConfirm={() => {
-        handleDeleteTask();
-        setShowDeleteModal(false);
-      }}
-      taskName={task.name} />
+      <PermissionDeniedModal
+        isOpen={showPermissionModal}
+        onClose={() => setShowPermissionModal(false)}
+        text={modalText}
+      />
+      <DeleteConfirmationModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={() => {
+          handleDeleteTask();
+          setShowDeleteModal(false);
+        }}
+        taskName={task.name}
+      />
     </>
   );
 };
