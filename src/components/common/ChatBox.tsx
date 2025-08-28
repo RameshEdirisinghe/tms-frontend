@@ -11,6 +11,7 @@ import {
   markMessageAsRead,
 } from '../../services/chatServices.ts';
 import axios from 'axios';
+import ChatBoxSkeleton from '../skeleton/chatBoxSkeleton.tsx';
 
 interface Sender {
   _id: string;
@@ -168,7 +169,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         }
 
         if (!teamId) {
-          setNoTeamMessage('You are not in any team');
+          setNoTeamMessage('You are not assigned to any team yet');
           setTeamMessages([]);
           setTeamUnreadCount(0);
           setTeamChatId(null);
@@ -311,29 +312,34 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
 
     try {
       let chatId = currentChatId;
-      let isTeamId = false;
-      if (selectedOption === 'Team' && !chatId && teamId) {
-        chatId = teamId; // Use teamId for new team chat
-        isTeamId = true;
-      }
-      if (!chatId) {
-        setError('No chat available to send message');
-        setTimeout(() => setError(null), 3000);
-        return;
-      }
+      let options: { isGroup?: boolean; teamId?: string; targetUserId?: string } = {};
 
-      if (selectedOption === 'Team' && !teamId) {
-        setError('No team available to send message');
-        setTimeout(() => setError(null), 3000);
-        return;
+      if (selectedOption === 'Team') {
+        if (!teamId) {
+          setError('No team available to send message');
+          setTimeout(() => setError(null), 3000);
+          return;
+        }
+
+        if (!chatId) {
+          // First message in team chat
+          options = { isGroup: true, teamId };
+        }
+      } else {
+        if (!chatId) {
+          // First message in admin chat (in case admin chat doesn’t exist yet)
+          options = { isGroup: false, targetUserId: 'ADMIN_USER_ID' }; 
+          // ^ you might want to pass your actual admin userId here
+        }
       }
 
       const dto = {
         sender: currentUser._id,
         content: input,
-        chat: chatId,
+        chat: chatId ?? undefined,
       };
-      const newBackendMsg = await sendMessage(dto, isTeamId);
+
+      const newBackendMsg = await sendMessage(dto, options);
 
       const newMsg: Message = {
         id: messages.length + 1,
@@ -348,8 +354,11 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         },
         date: formatDate(newBackendMsg.sendAt),
         time: formatTime(newBackendMsg.sendAt),
-        readBy: newBackendMsg.readBy ? newBackendMsg.readBy.map((user: any) => user._id) : [currentUser._id],
+        readBy: newBackendMsg.readBy
+          ? newBackendMsg.readBy.map((user: any) => user._id)
+          : [currentUser._id],
       };
+
       setMessages((prev) => [...prev, newMsg]);
 
       if (selectedOption === 'Team' && !teamChatId) {
@@ -378,6 +387,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
       setTimeout(() => setError(null), 3000);
     }
   };
+
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>, text: string) => {
     setTooltip({
@@ -479,9 +489,7 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         className="flex-1 overflow-y-auto px-4 pb-4 pt-2 flex flex-col gap-2 scrollbar-thin"
       >
         {loading ? (
-          <div className="flex-1 flex items-center justify-center">
-            <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
-          </div>
+          <ChatBoxSkeleton />
         ) : error ? (
           <div className="flex-1 flex items-center justify-center text-red-500">
             {error}
@@ -544,38 +552,52 @@ const ChatBox: FC<ChatBoxProps> = ({ currentUser, teamId }) => {
         )}
       </div>
 
-      {!loading && !error && (
         <div className="mb-3 mx-3 p-2 flex items-end gap-1 bg-background3 border border-gray3 rounded-2xl">
-          <textarea
-            ref={inputRef}
-            placeholder="Type a message..."
-            className="flex-1 px-3 py-2 rounded-2xl text-white placeholder-gray2 resize-none focus:outline-none overflow-hidden"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              requestAnimationFrame(() => {
-                e.target.style.height = 'auto';
-                e.target.style.height = `${e.target.scrollHeight}px`;
-              });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            rows={1}
-            disabled={selectedOption === 'Team' && noMessagesText === 'You are not in any team'}
-          />
-          <button
-            onClick={handleSend}
-            className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center hover:bg-primaryShade transition-all text-white"
-            disabled={selectedOption === 'Team' && noMessagesText === 'You are not in any team'}
-          >
-            <ArrowRight size={20} />
-          </button>
-        </div>
-      )}
+        <textarea
+          ref={inputRef}
+          placeholder={loading ? "Loading chats..." : "Type a message..."}
+          className="flex-1 px-3 py-2 rounded-2xl text-white placeholder-gray2 resize-none focus:outline-none overflow-hidden"
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            requestAnimationFrame(() => {
+              e.target.style.height = "auto";
+              e.target.style.height = `${e.target.scrollHeight}px`;
+            });
+          }}
+          onKeyDown={(e) => {
+            if (
+              !loading &&
+              e.key === "Enter" &&
+              !e.shiftKey
+            ) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
+          rows={1}
+          disabled={
+            loading ||
+            (selectedOption === "Team" &&
+              noMessagesText === "You are not assigned to any team yet")
+          }
+        />
+        <button
+          onClick={handleSend}
+          className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+            loading
+              ? "bg-primary hover:bg-primaryShade text-white cursor-not-allowed opacity-30"
+              : "bg-primary hover:bg-primaryShade text-white"
+          }`}
+          disabled={
+            loading ||
+            (selectedOption === "Team" &&
+              noMessagesText === "You are not assigned to any team yet")
+          }
+        >
+          <ArrowRight size={20} />
+        </button>
+      </div>
     </div>
   );
 };
