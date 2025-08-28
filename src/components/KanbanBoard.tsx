@@ -5,6 +5,8 @@ import Column from "./Column";
 import { parseDate, CalendarDate } from "@internationalized/date";
 import { getKanbanItemsByTeam, addKanbanItem, changeStatus } from "../services/kanbanService";
 import { getCurrentUser } from "../services/userService";
+import io from "socket.io-client";
+import PermissionDeniedModal from "./modals/PermissionDeniedModal";
 
 // -------------------- Interfaces --------------------
 export interface User {
@@ -89,11 +91,18 @@ const KanbanBoard: React.FC = () => {
     users: [],
     dateRange: { start: parseDate("2025-06-20"), end: parseDate("2025-06-27") },
   });
-
-
+  const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const modalText = "Only assigned user, assigner or supervisor can update status"
+  
 
   // -------------------- Fetch Tasks and Members --------------------
+  const API_URL = import.meta.env.VITE_API_URL
   useEffect(() => {
+      const socket = io(API_URL, {
+    reconnection: true,
+    reconnectionAttempts: 5,
+  });
+
     const fetchData = async () => {
       try {
         const user = await getCurrentUser();
@@ -147,6 +156,38 @@ const KanbanBoard: React.FC = () => {
       }
     };
     fetchData();
+
+    socket.on('connect', () => console.log('Connected to socket:', socket.id));
+    socket.on('disconnect', () => console.log('Disconnected from socket'));
+    socket.on('connect_error', (err) => console.error('Connection error:', err));
+    socket.on('kanbanUpdate', (updatedItem: KanbanItem) => {      
+      console.log("Recived kanban update from socket", updatedItem);
+
+      const updatedTask: Task = {
+        id: updatedItem._id,
+        name: updatedItem.title,
+        description: updatedItem.description || "",
+        status: (COLUMNS.includes(updatedItem.status as any) ? updatedItem.status : "To Do") as ColumnType,
+        users: (updatedItem.assignedTo || []).map((userId: string) => ({ id: userId })),
+        startDate: updatedItem.startDate?.split("T")[0] || formatDate(parseDate("2025-06-20")),
+        endDate: updatedItem.dueDate?.split("T")[0] || formatDate(parseDate("2025-06-27")),
+        teamId: updatedItem.teamId._id,
+      };
+
+      setTaskData((prev) => {
+        const next: Record<ColumnType, Task[]> = {
+          "To Do": prev["To Do"].filter((t) => t.id !== updatedTask.id),
+          "In Progress": prev["In Progress"].filter((t) => t.id !== updatedTask.id),
+          "Finished": prev["Finished"].filter((t) => t.id !== updatedTask.id),
+        };
+        next[updatedTask.status] = [...next[updatedTask.status], updatedTask];
+        return next;
+      });      
+    })
+
+    return () => {
+      socket.disconnect();
+    };
   }, []);
 
   // -------------------- Add Task --------------------
@@ -234,7 +275,9 @@ const KanbanBoard: React.FC = () => {
       }
 
       // Update backend status
-      await changeStatus(item.id, newColumn, changerId);
+    console.log(`Attempting to change status of task ${item.id} to ${newColumn}`);
+    const response = await changeStatus(item.id, newColumn, changerId);
+    console.log(`Status change response:`, response);
 
       // Update frontend state
       setTaskData((prev) => {
@@ -248,7 +291,7 @@ const KanbanBoard: React.FC = () => {
       });
     } catch (error) {
       console.error("Failed to update task status:", error);
-      alert("Only assigned user, assigner or supervisor can update status");
+      setShowPermissionModal(true);
     }
   };
 
@@ -288,7 +331,11 @@ const KanbanBoard: React.FC = () => {
           ))}
         </div>
       </div>
+
+      <PermissionDeniedModal isOpen={showPermissionModal} onClose={() => setShowPermissionModal(false)} text={modalText}/>
     </DndProvider>
+
+    
   );
 };
 

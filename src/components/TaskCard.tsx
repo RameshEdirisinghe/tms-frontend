@@ -95,7 +95,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, setTaskData, members }) => {
     return (
         <div
             ref={dragRef}
-            className={`bg-background3 border-1 border-gray3 rounded-xl p-4 mb-3 shadow-md transition-all ${
+            className={`bg-background2 border-1 border-gray3 rounded-xl p-4 mb-3 shadow-md transition-all ${
                 isDragging ? "opacity-50" : "opacity-100"
             }`}
             style={{ cursor: "grab" }}

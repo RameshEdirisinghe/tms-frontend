@@ -12,11 +12,13 @@ import { ShieldAlert } from "lucide-react";
 interface PermissionDeniedModalProps {
   isOpen: boolean;
   onClose: () => void;
+  text: string;
 }
 
 const PermissionDeniedModal: React.FC<PermissionDeniedModalProps> = ({
   isOpen,
   onClose,
+  text,
 }) => {
   return (
     <Modal
@@ -35,8 +37,9 @@ const PermissionDeniedModal: React.FC<PermissionDeniedModalProps> = ({
 
         <ModalBody>
           <p className="text-sm text-gray2">
-            You don’t have permission to edit this task. Please contact your
-            supervisor, Your Assigner or project admin.
+            {text}
+{/*             You don’t have permission to edit this task. Please contact your
+            supervisor, Your Assigner or project admin. */}
           </p>
         </ModalBody>
 
