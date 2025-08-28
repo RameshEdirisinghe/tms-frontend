@@ -14,6 +14,8 @@ import {
   getKanbanItemsByTeam,
 } from "../services/kanbanService";
 import { checkAssignedBy } from "../utils/kanbanHelper";
+import PermissionDeniedModal from "./modals/PermissionDeniedModal";
+import DeleteConfirmationModal from "./modals/DeleteConfirmationModal";
 
 interface User {
   id: number;
@@ -50,6 +52,8 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
   const formatter = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
   const storedTeamId = localStorage.getItem("teamid");
   const [isAssignByMe, setIsAssignByMe] = useState(false);
+  const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const getUserDetails = (userId: number): User =>
     members.find((member) => member.id === userId) || {
@@ -99,7 +103,6 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
   // };
   // ===========================================================================
   const handleDeleteTask = async () => {
-    if (!confirm("Are you sure you want to delete this task?")) return;
     try {
       await deleteKanbanItem(task.id);
       setTaskData((prev) => ({
@@ -119,13 +122,13 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
       setIsAssignByMe(isAssignByMe);
 
       if (!isAssignByMe) {
-        alert("You dont have permision for edit this");
+        setShowPermissionModal(true);
         return;
       }
       setIsEditing(true);
     } catch (error) {
       console.error("Error checking permission:", error);
-      alert("Failed to check permissions. Try again later.");
+      setShowPermissionModal(true);
     }
   };
 
@@ -159,7 +162,7 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
             <DropdownItem
               key="delete"
               startContent={<Trash size={14} />}
-              onClick={handleDeleteTask}
+              onClick={() => setShowDeleteModal(true)}
               className="!hover:bg-background1 !focus:bg-background1 !text-white"
               classNames={{
                 base: "rounded-[8px] hover:!bg-background3 focus:!bg-background3",
@@ -218,6 +221,13 @@ const TaskCardView: React.FC<TaskCardViewProps> = ({
           </AvatarGroup>
         )}
       </div>
+
+      <PermissionDeniedModal isOpen={showPermissionModal} onClose={() => setShowPermissionModal(false)} />
+      <DeleteConfirmationModal isOpen={showDeleteModal} onClose={() => setShowDeleteModal(false)} onConfirm={() => {
+        handleDeleteTask();
+        setShowDeleteModal(false);
+      }}
+      taskName={task.name} />
     </>
   );
 };
