@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { getMessagesByChat } from '../../services/chatServices';
 import UserListItem from './UserListItem';
 import axios from 'axios';
@@ -27,23 +27,29 @@ interface ChatSidebarProps {
   onSelectUser: (user: User) => void;
   currentUser: { _id: string; userId: string; email: string; fullName: string };
   users: User[];
-  refreshCounter: number;
 }
 
-const ChatSidebar: React.FC<ChatSidebarProps> = ({ 
+const ChatSidebar: React.FC<ChatSidebarProps> = React.memo(({ 
   onSelectUser, 
   currentUser, 
-  users, 
-  refreshCounter 
+  users,
 }) => {
   const [selectedUserId, setSelectedUserId] = useState<number | string | null>(null);
   const [chatData, setChatData] = useState<
     Record<string, { text: string; time: string; hasUnread: boolean; unreadCount: number }>
   >({});
   const [search, setSearch] = useState('');
-  
-  // Format timestamp to "HH:mm" for today or "MMM d" for other days
-  const formatTime = (isoString: string): string => {
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  // Debounce search input
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const formatTime = useCallback((isoString: string): string => {
     const date = new Date(isoString);
     const today = new Date();
     const isToday =
@@ -54,45 +60,59 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     }
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
+  }, []);
 
-  // Calculate unread count for a user
-  const calculateUnreadCount = (messages: Message[], currentUserId: string): number => {
+  const calculateUnreadCount = useCallback((messages: Message[], currentUserId: string): number => {
     return messages.filter(
       (msg: Message) => !msg.readBy.some((u) => u._id === currentUserId)
     ).length;
-  };
+  }, []);
 
-  // Fetch messages for all chats to get last message and unread counts
   useEffect(() => {
     const fetchMessages = async () => {
       const newChatData: Record<string, { text: string; time: string; hasUnread: boolean; unreadCount: number }> = {};
       
-      for (const user of users) {
-        const userKey = typeof user.id === 'number' ? user.id.toString() : user.id;
-        
-        if (user.chatId) {
+      const messagePromises = users
+        .filter(user => user.chatId)
+        .map(async (user) => {
+          const userKey = typeof user.id === 'number' ? user.id.toString() : user.id;
           try {
-            const messages = await getMessagesByChat(user.chatId);
+            const messages = await getMessagesByChat(user.chatId!);
             const lastMessage = messages[messages.length - 1];
             const unreadCount = calculateUnreadCount(messages, currentUser._id);
             
-            newChatData[userKey] = {
-              text: lastMessage?.content || 'No messages yet',
-              time: lastMessage ? formatTime(lastMessage.sendAt) : '',
-              hasUnread: unreadCount > 0,
-              unreadCount,
+            return {
+              userKey,
+              data: {
+                text: lastMessage?.content || 'No messages yet',
+                time: lastMessage ? formatTime(lastMessage.sendAt) : '',
+                hasUnread: unreadCount > 0,
+                unreadCount,
+              }
             };
           } catch (err) {
             console.error(`Failed to fetch messages for chat ${user.chatId}:`, err);
-            newChatData[userKey] = {
-              text: 'No messages yet',
-              time: '',
-              hasUnread: false,
-              unreadCount: 0,
+            return {
+              userKey,
+              data: {
+                text: 'No messages yet',
+                time: '',
+                hasUnread: false,
+                unreadCount: 0,
+              }
             };
           }
-        } else {
+        });
+
+      const messageResults = await Promise.all(messagePromises);
+      messageResults.forEach(({ userKey, data }) => {
+        newChatData[userKey] = data;
+      });
+
+      // Set default chat data for users without chats
+      users.forEach(user => {
+        const userKey = typeof user.id === 'number' ? user.id.toString() : user.id;
+        if (!newChatData[userKey]) {
           newChatData[userKey] = {
             text: 'No messages yet',
             time: '',
@@ -100,11 +120,10 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             unreadCount: 0,
           };
         }
-      }
-      
+      });
+
       setChatData(newChatData);
-      
-      // Select the user with the most recent message if none is selected
+
       if (users.length > 0 && !selectedUserId) {
         const mostRecentUser = users.reduce((prev, curr) => {
           const prevKey = typeof prev.id === 'number' ? prev.id.toString() : prev.id;
@@ -126,11 +145,17 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
     };
 
     fetchMessages();
-  }, [users, currentUser._id, onSelectUser, refreshCounter]);
+  }, [users, currentUser._id, onSelectUser, calculateUnreadCount, formatTime]);
 
-  const filteredUsers = users.filter((user) =>
-    user.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredUsers = useMemo(() => 
+    users.filter((user) =>
+      user.name.toLowerCase().includes(debouncedSearch.toLowerCase())
+    ), [users, debouncedSearch]);
+
+  const handleSelectUser = useCallback((user: User) => {
+    setSelectedUserId(user.id);
+    onSelectUser(user);
+  }, [onSelectUser]);
 
   return (
     <div className='w-[30%] min-w-[250px] h-full bg-[var(--color-background2)] border-r border-[var(--color-stroke)] flex flex-col'>
@@ -179,10 +204,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 unreadCount={lastMessage.unreadCount}
                 online={user.online}
                 isSelected={user.id === selectedUserId}
-                onClick={() => {
-                  setSelectedUserId(user.id);
-                  onSelectUser(user);
-                }}
+                onClick={() => handleSelectUser(user)}
               />
             );
           })
@@ -190,6 +212,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default ChatSidebar;

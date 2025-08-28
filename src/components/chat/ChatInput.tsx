@@ -1,25 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 
 interface ChatInputProps {
   onSendMessage: (text: string) => void;
 }
 
-const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage }) => {
+const ChatInput: React.FC<ChatInputProps> = React.memo(({ onSendMessage }) => {
   const [message, setMessage] = useState('');
 
-  const handleSend = () => {
+  const handleSend = useCallback(() => {
     if (message.trim()) {
       onSendMessage(message);
       setMessage('');
     }
-  };
+  }, [message, onSendMessage]);
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && message.trim()) {
       e.preventDefault();
       handleSend();
     }
-  };
+  }, [message, handleSend]);
 
   return (
     <div className="w-full h-[60px] bg-[var(--color-background3)] flex flex-row items-center px-4 gap-3 border-t border-[var(--color-stroke)]">
@@ -46,6 +46,6 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage }) => {
       </button>
     </div>
   );
-};
+});
 
 export default ChatInput;

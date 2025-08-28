@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { getAdminChat, getTeamChat, getMessagesByChat} from '../../services/chatServices';
+import React, { useState, useEffect, useMemo } from 'react';
+import { getAdminChat, getTeamChat, getMessagesByChat } from '../../services/chatServices';
 import { getTeams as getAllTeams } from '../../services/teamService';
-import { getCurrentUser,getAllUsers } from '../../services/userService';
+import { getCurrentUser, getAllUsers } from '../../services/userService';
 import ChatHeader from '../../components/chat/ChatHeader';
 import ChatSidebar from '../../components/chat/ChatSidebar';
 import ChatContent from '../../components/chat/ChatContent';
@@ -74,57 +74,68 @@ const AdminChats: React.FC = () => {
         const user = await getCurrentUser();
         setCurrentUser(user);
 
-        // Fetch all users
-        const allUsers = await getAllUsers();
-        const filteredUsers = allUsers.filter((user) => user._id !== currentUserId); 
+        // Fetch all users and teams concurrently
+        const [allUsers, allTeams] = await Promise.all([
+          getAllUsers(),
+          getAllTeams(),
+        ]);
 
-        const adminChats: { chat: Chat | null; user: BackendUser }[] = [];
-        for (const user of filteredUsers) {
+        const filteredUsers = allUsers.filter((user) => user._id !== currentUserId);
+
+        // Fetch admin chats for all users
+        const adminChatPromises = filteredUsers.map(async (user) => {
           try {
             const chat = await getAdminChat(user._id);
-            if (!chat.isDeleted) adminChats.push({ chat, user });
+            return { chat: chat.isDeleted ? null : chat, user };
           } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
-              adminChats.push({ chat: null, user });
-            } else {
-              console.error(`Failed to fetch admin chat for user ${user._id}:`, err);
+              return { chat: null, user };
             }
+            console.error(`Failed to fetch admin chat for user ${user._id}:`, err);
+            return { chat: null, user };
           }
-        }
+        });
 
-        // Fetch all teams
-        const allTeams = await getAllTeams();
-
-        const teamChats: { chat: Chat | null; team: Team }[] = [];
-        for (const team of allTeams) {
+        // Fetch team chats for all teams
+        const teamChatPromises = allTeams.map(async (team) => {
           try {
             const chat = await getTeamChat(team._id);
-            if (!chat.isDeleted) teamChats.push({ chat, team });
+            return { chat: chat.isDeleted ? null : chat, team };
           } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {
-              teamChats.push({ chat: null, team });
-            } else {
-              console.error(`Failed to fetch team chat for team ${team._id}:`, err);
+              return { chat: null, team };
             }
+            console.error(`Failed to fetch team chat for team ${team._id}:`, err);
+            return { chat: null, team };
           }
-        }
+        });
+
+        const [adminChats, teamChats] = await Promise.all([
+          Promise.all(adminChatPromises),
+          Promise.all(teamChatPromises),
+        ]);
 
         // Fetch latest message timestamps for all chats
         const chatTimestamps: { [chatId: string]: string } = {};
         const allChats = [...adminChats, ...teamChats];
-        for (const item of allChats) {
-          const chatId = item.chat?._id || null;
-          if (chatId) {
+        const messagePromises = allChats
+          .filter((item) => item.chat?._id)
+          .map(async (item) => {
+            const chatId = item.chat!._id;
             try {
               const messages = await getMessagesByChat(chatId);
               const latestMessage = messages[messages.length - 1];
-              chatTimestamps[chatId] = latestMessage?.sendAt || '1970-01-01T00:00:00';
+              return { chatId, timestamp: latestMessage?.sendAt || '1970-01-01T00:00:00' };
             } catch (err) {
-              chatTimestamps[chatId] = '1970-01-01T00:00:00';
               console.error(`Failed to fetch messages for chat ${chatId}:`, err);
+              return { chatId, timestamp: '1970-01-01T00:00:00' };
             }
-          }
-        }
+          });
+
+        const messageResults = await Promise.all(messagePromises);
+        messageResults.forEach(({ chatId, timestamp }) => {
+          chatTimestamps[chatId] = timestamp;
+        });
 
         // Map to frontend User interface
         const mappedUsers: User[] = [];
@@ -136,7 +147,7 @@ const AdminChats: React.FC = () => {
           mappedUsers.push({
             id: user._id,
             name: user.fullName,
-            avatar: user.profilePic || `https://i.pravatar.cc/150?img=${idCounter}`,
+            avatar: user.profilePic || `https://i.pravatar.cc/150?img=${idCounter++}`,
             online: false, // Update with real online status if available
             chatId,
           });
@@ -149,7 +160,7 @@ const AdminChats: React.FC = () => {
           mappedUsers.push({
             id: team._id,
             name: team.name,
-            avatar: `https://i.pravatar.cc/150?img=${idCounter}`,
+            avatar: `https://i.pravatar.cc/150?img=${idCounter++}`,
             online: false,
             isGroup: true,
             members: team.members.map((m, index) => ({
@@ -181,43 +192,48 @@ const AdminChats: React.FC = () => {
     fetchCurrentUserAndChats();
   }, []);
 
-  if (!currentUser) {
+  // Memoize the render output to prevent unnecessary re-renders
+  const content = useMemo(() => {
+    if (!currentUser) {
+      return (
+        <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
+          <p className="text-red-500">{error || 'Please log in to view chats.'}</p>
+        </div>
+      );
+    }
+
+    if (loading) {
+      return (
+        <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
+          <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
+          <p className="text-red-500">{error}</p>
+        </div>
+      );
+    }
+
     return (
-      <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
-        <p className="text-red-500">{error || 'Please log in to view chats.'}</p>
+      <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-start items-center text-white p-6">
+        <ChatHeader />
+        <div className="w-full h-full mt-3.5 bg-[var(--color-background2)] rounded-[16px] border border-[var(--color-stroke)] flex flex-row text-[var(--color-white)] overflow-hidden">
+          <ChatSidebar
+            onSelectUser={setSelectedUser}
+            currentUser={currentUser}
+            users={users}
+          />
+          <ChatContent selectedUser={selectedUser} currentUser={currentUser} />
+        </div>
       </div>
     );
-  }
+  }, [currentUser, loading, error, users, selectedUser]);
 
-  if (loading) {
-    return (
-      <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
-        <Spinner color="primary" style={{ transform: 'scale(1.5)' }} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-center items-center text-white p-6">
-        <p className="text-red-500">{error}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full h-full bg-background2 rounded-[16px] border-1 border-stroke flex flex-col justify-start items-center text-white p-6">
-      <ChatHeader />
-      <div className="w-full h-full mt-3.5 bg-[var(--color-background2)] rounded-[16px] border border-[var(--color-stroke)] flex flex-row text-[var(--color-white)] overflow-hidden">
-        <ChatSidebar
-          onSelectUser={setSelectedUser}
-          currentUser={currentUser}
-          users={users}
-        />
-        <ChatContent selectedUser={selectedUser} currentUser={currentUser} />
-      </div>
-    </div>
-  );
+  return content;
 };
 
 export default AdminChats;
