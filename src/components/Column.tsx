@@ -1,7 +1,15 @@
 import React, { useRef } from "react";
 import { useDrop } from "react-dnd";
 import TaskCard from "./TaskCard";
-import { Select, SelectItem, DateRangePicker, Avatar, Button, Input, Textarea } from "@heroui/react";
+import {
+  Select,
+  SelectItem,
+  DateRangePicker,
+  Avatar,
+  Button,
+  Input,
+  Textarea,
+} from "@heroui/react";
 import type { ColumnType, Task, TaskFormState, User } from "./KanbanBoard";
 import { Minus, Plus } from "lucide-react";
 
@@ -48,7 +56,6 @@ const Column: React.FC<ColumnProps> = ({
   drop(dropRef);
 
   // console.log(members);
-  
 
   return (
     <div
@@ -87,7 +94,11 @@ const Column: React.FC<ColumnProps> = ({
             placeholder="Task Name"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="bg-background3 text-white border-gray-600"
+            className="dark"
+            classNames={{
+              inputWrapper:
+                "!bg-background2 !border-1 !border-stroke !rounded-[12px]",
+            }}
           />
 
           {/* Description */}
@@ -96,7 +107,11 @@ const Column: React.FC<ColumnProps> = ({
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             minRows={3}
-            className="bg-background3 text-white border-gray-600"
+            className="dark"
+            classNames={{
+              inputWrapper:
+                "!bg-background2 !border-1 !border-stroke !rounded-[12px]",
+            }}
           />
 
           {/* Assigned Users */}
@@ -105,8 +120,10 @@ const Column: React.FC<ColumnProps> = ({
             label="Assigned to"
             selectedKeys={new Set(form.users.map((u) => u.id))} // Use string IDs
             selectionMode="multiple"
+            className="dark"
             classNames={{
-              trigger: "bg-background3 text-white border-gray-600 py-2",
+              trigger:
+                "bg-background3 text-white border-gray-600 py-2 hover:bg-background3",
               value: "flex items-center gap-2 overflow-x-auto scrollbar-hide",
               listbox: "bg-background3 text-white",
               popoverContent: "bg-background3 border-gray-600",
@@ -128,24 +145,37 @@ const Column: React.FC<ColumnProps> = ({
                     return (
                       <div key={user.id} className="flex items-center gap-2">
                         <Avatar radius="full" size="sm" src={user.avatar} />
-                        <span className="text-sm truncate text-white">{user.fullName}</span>
+                        <span className="text-sm truncate text-white">
+                          {user.fullName}
+                        </span>
                       </div>
                     );
                   })}
                   {remainingCount > 0 && (
-                    <span className="text-sm text-gray-400">+{remainingCount} more</span>
+                    <span className="text-sm text-gray-400">
+                      +{remainingCount} more
+                    </span>
                   )}
                 </div>
               );
             }}
-            >
+          >
             {(user) => (
-              <SelectItem key={user.id} textValue={user.fullName}>
+              <SelectItem
+                key={user.id}
+                textValue={user.fullName}
+                className="dark"
+                classNames={{ wrapper: "hover:bg-background3" }}
+              >
                 <div className="flex items-center gap-2 ">
                   <Avatar radius="full" size="sm" src={user.avatar} />
                   <div className="flex flex-col min-w-0">
-                    <span className="text-sm truncate text-white">{user.fullName}</span>
-                    <span className="text-xs text-gray-400 truncate">{user.email}</span>
+                    <span className="text-sm truncate text-white">
+                      {user.fullName}
+                    </span>
+                    <span className="text-xs text-gray-400 truncate">
+                      {user.email}
+                    </span>
                   </div>
                 </div>
               </SelectItem>
@@ -156,23 +186,35 @@ const Column: React.FC<ColumnProps> = ({
           <DateRangePicker
             label="Task Date Range"
             value={form.dateRange}
-            onChange={(value) => value && setForm({ ...form, dateRange: value })}
-            className="bg-background3 text-white border-gray-600"
+            onChange={(value) =>
+              value && setForm({ ...form, dateRange: value })
+            }
+            className="dark"
+            classNames={{
+              inputWrapper: "bg-background3",
+              calendarContent: "    ",
+              popoverContent: "dark",
+            }}
             isRequired
           />
 
           {/* Buttons */}
-          <div className="flex gap-2 mt-1">
+          <div className="flex gap-2 mt-1 w-full justify-between">
             <Button
-              className="flex-1"
-              disabled={!form.title || !form.users.length || !form.dateRange.start || !form.dateRange.end}
+              className="bg-primary text-white"
+              disabled={
+                !form.title ||
+                !form.users.length ||
+                !form.dateRange.start ||
+                !form.dateRange.end
+              }
               onClick={handleAddTask}
             >
               + Add Task
             </Button>
             <Button
               variant="flat"
-              className="flex-1"
+              className="bg-background3 text-white grow"
               onClick={() => setIsFormVisible(false)}
             >
               Cancel

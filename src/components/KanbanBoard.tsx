@@ -74,6 +74,8 @@ const formatDate = (date: CalendarDate) =>
 
 // -------------------- Component --------------------
 const KanbanBoard: React.FC = () => {
+  const storedTeamId = localStorage.getItem('teamid');
+  const storedUserId = localStorage.getItem('UserId');
   const [taskData, setTaskData] = useState<Record<ColumnType, Task[]>>({
     "To Do": [],
     "In Progress": [],
